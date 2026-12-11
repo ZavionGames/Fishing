@@ -1,0 +1,3015 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1,viewport-fit=cover"
+    />
+    <title>Olta Vadisi · Balıkçılık Oyunu</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --paper: #fff9e9;
+        --ink: #293d34;
+        --rust: #b75430;
+        --edge: #d8cfb8;
+        color: var(--ink);
+        font-family: "Segoe UI", Arial, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: #96cbc4;
+        overflow: hidden;
+      }
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #e3a339;
+        outline-offset: 3px;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.52;
+      }
+      #world {
+        height: calc(100dvh - 76px);
+        position: relative;
+        overflow: hidden;
+      }
+      #view {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      header {
+        position: absolute;
+        top: 24px;
+        left: 28px;
+        right: 28px;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        pointer-events: none;
+      }
+      .paper {
+        background: var(--paper);
+        border: 1px solid #d2c8af;
+        border-radius: 12px;
+        box-shadow:
+          0 4px 0 #38423925,
+          0 6px 22px #173a321c;
+      }
+      .brand,
+      .stats,
+      .stat,
+      .brandIcon,
+      .navbtn,
+      .action,
+      .mapHead,
+      .titleline,
+      .pill,
+      .dialogHead,
+      .row {
+        display: flex;
+        align-items: center;
+      }
+      a.brand { color: inherit; text-decoration: none; pointer-events: auto; }
+      a.brand:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+      .brand {
+        gap: 12px;
+        padding: 10px 18px 11px 11px;
+      }
+      .brandIcon {
+        background: #38664c;
+        color: #fff6d9;
+        border-radius: 9px;
+        width: 51px;
+        height: 48px;
+        justify-content: center;
+      }
+      .brandIcon svg {
+        width: 41px;
+        height: 32px;
+      }
+      .brand h1 {
+        margin: 0;
+        font:
+          bold 29px/0.97 Georgia,
+          serif;
+        letter-spacing: -1.4px;
+      }
+      .kicker,
+      .mapHead,
+      .tag {
+        font-weight: 750;
+        font-size: 10px;
+        letter-spacing: 1.6px;
+        text-transform: uppercase;
+      }
+      .brand .kicker {
+        display: block;
+        font-size: 9px;
+        margin-top: 6px;
+        color: #6b7564;
+      }
+      .stats {
+        padding: 10px 4px;
+        gap: 0;
+      }
+      .stat {
+        padding: 0 15px;
+        gap: 9px;
+        min-height: 33px;
+      }
+      .stat + .stat {
+        border-left: 1px solid var(--edge);
+      }
+      .stat span small {
+        display: block;
+        font-size: 10px;
+        color: #797b68;
+        margin-bottom: 2px;
+      }
+      .stat b {
+        font-size: 15px;
+      }
+      .stat svg,
+      .navbtn svg,
+      .action svg,
+      .mapHead svg,
+      .pill svg,
+      .dialogHead svg {
+        width: 21px;
+        height: 21px;
+        flex: none;
+      }
+      .bucketStat svg {
+        color: #3f7f86;
+      }
+      .action:active:not(:disabled) {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #853b23;
+      }
+      .track {
+        box-shadow: inset 0 0 0 1px #0000001f;
+        transition: background 0.2s;
+      }
+      .track em {
+        transition: background 0.08s;
+        border-radius: 5px;
+      }
+      @keyframes popIn {
+        from { transform: scale(0.94) translateY(8px); opacity: 0; }
+      }
+      .dialog { animation: popIn 0.2s ease-out; }
+      .coin svg {
+        color: #b3781d;
+        fill: #f8cf61;
+      }
+      .clock svg {
+        color: #b87c26;
+      }
+      .hud {
+        position: absolute;
+        bottom: 24px;
+        left: 28px;
+        width: min(340px, calc(100% - 56px));
+        padding: 20px 22px;
+      }
+      .hud .kicker {
+        color: #607b5d;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .hud h2 {
+        font:
+          bold 35px/1.08 Georgia,
+          serif;
+        letter-spacing: -1.4px;
+        margin: 7px 0;
+      }
+      .hud p {
+        font-size: 13px;
+        margin: 7px 0 16px;
+        color: #626b59;
+        line-height: 1.45;
+      }
+      .action {
+        justify-content: center;
+        gap: 9px;
+        border: 1px solid #934326;
+        border-radius: 8px;
+        background: var(--rust);
+        box-shadow: 0 3px 0 #853b23;
+        color: white;
+        font-weight: 700;
+        padding: 11px 14px;
+        width: 100%;
+        touch-action: none;
+        user-select: none;
+      }
+      .action:hover {
+        background: #a84b2a;
+      }
+      .minor {
+        border: 0;
+        background: transparent;
+        text-decoration: underline;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .map {
+        position: absolute;
+        bottom: 24px;
+        right: 28px;
+        width: 189px;
+        padding: 9px;
+      }
+      .mapHead {
+        justify-content: space-between;
+        padding: 1px 3px 8px;
+        font-size: 9px;
+        color: #53674e;
+      }
+      .mapHead svg {
+        width: 15px;
+        height: 15px;
+      }
+      #mini {
+        width: 100%;
+        height: 98px;
+        display: block;
+        background: #c7d2a7;
+        border-radius: 6px;
+      }
+      .nav {
+        height: 76px;
+        background: #f9f4e5;
+        border-top: 2px solid #d5cfba;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 9px;
+      }
+      .navbtn {
+        gap: 9px;
+        justify-content: center;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: transparent;
+        padding: 12px 21px;
+        font-size: 14px;
+        font-weight: 650;
+      }
+      .navbtn:hover,
+      .navbtn.on {
+        background: #e6ebd9;
+        color: #345c40;
+        border-color: #cdd7ba;
+      }
+      .navbtn svg {
+        width: 20px;
+      }
+      .navbtn:last-child {
+        margin-left: 14px;
+      }
+      .navbtn.on svg {
+        color: #396c47;
+      }
+      .shade {
+        position: fixed;
+        inset: 0;
+        z-index: 5;
+        background: #18382f69;
+        display: grid;
+        place-items: center;
+        padding: 18px;
+      }
+      .shade[hidden],
+      [hidden] {
+        display: none !important;
+      }
+      .dialog {
+        width: min(720px, 100%);
+        max-height: 82dvh;
+        overflow: auto;
+        padding: 22px;
+      }
+      .dialogHead {
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+      .dialog h2 {
+        font: bold 29px Georgia;
+        margin: 0;
+      }
+      .close {
+        background: #ece8d7;
+        border: 0;
+        border-radius: 50%;
+        width: 33px;
+        height: 33px;
+        font-size: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px;
+      }
+      .card,
+      .spot,
+      .row {
+        border: 1px solid var(--edge);
+        border-radius: 9px;
+        background: #f6f2e4;
+        padding: 13px;
+      }
+      .card h3,
+      .spot b {
+        margin: 5px 0;
+        font: bold 19px Georgia;
+      }
+      .card p,
+      .spot small,
+      .row small {
+        font-size: 12px;
+        color: #65715f;
+        display: block;
+      }
+      .card button,
+      .spot,
+      .soft,
+      select {
+        background: #e4ebd8;
+        border: 1px solid #bfcbb0;
+        border-radius: 7px;
+        padding: 8px 12px;
+      }
+      .card button {
+        margin-top: 9px;
+        width: 100%;
+        font-weight: 650;
+      }
+      .spot {
+        text-align: left;
+        padding: 16px;
+      }
+      .spot small {
+        margin-top: 5px;
+      }
+      .row {
+        justify-content: space-between;
+        margin: 8px 0;
+        gap: 10px;
+      }
+      .meters {
+        font-size: 12px;
+        line-height: 1.8;
+      }
+      .meters i,
+      .track {
+        display: block;
+        background: #dfdfcb;
+        border-radius: 5px;
+        overflow: hidden;
+        height: 5px;
+      }
+      .meters em,
+      .track em {
+        display: block;
+        height: 100%;
+        background: #628660;
+      }
+      .track {
+        height: 11px;
+        margin: 8px 0;
+      }
+      .track em {
+        background: #c98c36;
+      }
+      .center {
+        text-align: center;
+      }
+      .card svg {
+        display: block;
+        margin: auto;
+      }
+      .tag {
+        color: #607352;
+      }
+      .hud .minor {
+        display: block;
+        margin: 9px auto -5px;
+      }
+      .pop {
+        animation: pop 0.5s;
+      }
+      @keyframes pop {
+        50% {
+          transform: scale(1.2);
+          color: #b17e19;
+        }
+      }
+      @media (max-width: 760px) {
+        header {
+          top: 12px;
+          left: 12px;
+          right: 12px;
+        }
+        .brand {
+          padding: 8px;
+          gap: 7px;
+        }
+        .brandIcon {
+          width: 35px;
+          height: 37px;
+        }
+        .brandIcon svg {
+          width: 29px;
+        }
+        .brand h1 {
+          font-size: 21px;
+        }
+        .brand .kicker {
+          font-size: 7px;
+          letter-spacing: 0.8px;
+        }
+        .stat {
+          padding: 0 8px;
+          gap: 4px;
+        }
+        .stat svg {
+          width: 16px;
+        }
+        .stat b {
+          font-size: 12px;
+        }
+        .stats {
+          padding: 5px 1px;
+        }
+        .stat span small {
+          font-size: 9px;
+        }
+        .hud {
+          left: 12px;
+          bottom: 14px;
+          width: 265px;
+          padding: 15px;
+        }
+        .map {
+          right: 12px;
+          bottom: 14px;
+          width: 127px;
+        }
+        .mapHead {
+          font-size: 8px;
+          letter-spacing: 0.7px;
+        }
+        #mini {
+          height: 73px;
+        }
+        .nav {
+          gap: 1px;
+          height: 66px;
+          padding: 4px;
+        }
+        .navbtn {
+          flex-direction: column;
+          gap: 3px;
+          padding: 6px 8px;
+          font-size: 11px;
+          flex: 1;
+        }
+        .navbtn:last-child {
+          margin: 0;
+        }
+        #world {
+          height: calc(100dvh - 66px);
+        }
+        .hud h2 {
+          font-size: 28px;
+        }
+      }
+      @media (max-width: 550px) {
+        header {
+          flex-wrap: wrap;
+        }
+        .stats {
+          margin-left: auto;
+        }
+        .stat.rod {
+          display: flex;
+          position: absolute;
+          top: 59px;
+          left: 0;
+          border: 1px solid var(--edge);
+          border-radius: 7px;
+          background: var(--paper);
+          min-height: 27px;
+        }
+        .stat.rod small {
+          display: none;
+        }
+        .map {
+          top: 82px;
+          bottom: auto;
+          width: 105px;
+        }
+        #mini {
+          height: 55px;
+        }
+        .hud {
+          width: min(315px, calc(100% - 24px));
+        }
+      }
+      @media (max-height: 520px) {
+        .hud {
+          padding: 10px 14px;
+          bottom: 8px;
+        }
+        .hud h2 {
+          font-size: 23px;
+        }
+        .hud p {
+          margin: 4px 0 7px;
+        }
+        .map {
+          display: none;
+        }
+        .nav {
+          height: 49px;
+        }
+        #world {
+          height: calc(100dvh - 49px);
+        }
+      }
+      @media (max-width: 760px), (max-height: 520px) {
+        .hud {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 2px 8px;
+          width: min(256px, calc(100% - 24px));
+          padding: 7px 10px;
+          bottom: 8px;
+        }
+        .hud .kicker, .hud h2, .hud p, .hud .track {
+          grid-column: 1 / -1;
+          margin: 0;
+        }
+        .hud .kicker { font-size: 9px; letter-spacing: 0.6px; }
+        .hud .kicker svg { width: 12px; height: 12px; }
+        .hud h2 { font-size: 18px; letter-spacing: -0.4px; }
+        .hud p { font-size: 11px; line-height: 1.25; }
+        .hud .track { height: 5px; }
+        .hud .action, .hud .minor {
+          min-height: 40px;
+          margin: 1px 0 0;
+          padding: 4px;
+          font-size: 12px;
+        }
+        .hud .action { gap: 4px; }
+        .hud .action svg { width: 16px; height: 16px; }
+        .hud .action:has(+ [hidden]) { grid-column: 1 / -1; }
+      }
+      @media (max-height: 520px) and (orientation: landscape) {
+        .hud { width: min(365px, calc(100% - 24px)); }
+        .hud .kicker { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="world">
+      <canvas
+        id="view"
+        aria-label="Çamlı Göl üç boyutlu balıkçılık sahnesi"
+      ></canvas>
+      <header>
+        <a class="brand paper" href="./index.html" aria-label="Oyundan çık ve ana sayfaya dön">
+          <div class="brandIcon" data-icon="fish"></div>
+          <div>
+            <h1>Olta Vadisi</h1>
+            <span class="kicker">← Ana sayfaya dön</span>
+          </div>
+        </a>
+        <div class="stats paper">
+          <div class="stat coin">
+            <i data-icon="coin"></i
+            ><span><small>Bakiye</small><b id="balance">0</b></span>
+          </div>
+          <div class="stat rod">
+            <i data-icon="rod"></i
+            ><span
+              ><small>Seçili olta</small><b id="rodName">Bambu Olta</b></span
+            >
+          </div>
+          <div class="stat bucketStat">
+            <i data-icon="fish"></i
+            ><span><small>Kova</small><b id="bucketN">0</b></span>
+          </div>
+          <div class="stat clock">
+            <i id="sunIcon" data-icon="sun"></i
+            ><span
+              ><small id="period">Gündüz</small><b id="time">10.00</b></span
+            >
+          </div>
+        </div>
+      </header>
+      <section class="hud paper" aria-live="polite">
+        <div class="kicker">
+          <span data-icon="pin"></span><span id="place">Göl · İskele</span>
+        </div>
+        <h2 id="headline">Çamlı Göl</h2>
+        <p id="hint">Oltanı hazırla ve bir av noktası seç.</p>
+        <div class="track" id="meter" hidden><em id="fill"></em></div>
+        <button class="action" id="act"></button
+        ><button class="minor" id="end" hidden>Avı Bitir</button>
+      </section>
+      <aside class="map paper">
+        <div class="mapHead">
+          <span>Vadi haritası</span><i data-icon="compass"></i>
+        </div>
+        <canvas id="mini" width="340" height="196"></canvas>
+      </aside>
+    </main>
+    <nav class="nav" id="nav" aria-label="Oyun menüsü"></nav>
+    <div class="shade" id="shade" hidden>
+      <section
+        role="dialog"
+        tabindex="-1"
+        aria-modal="true"
+        aria-labelledby="modalTitle"
+        class="dialog paper"
+      >
+        <div class="dialogHead">
+          <h2 id="modalTitle"></h2>
+          <button class="close" aria-label="Kapat">×</button>
+        </div>
+        <div id="body"></div>
+      </section>
+    </div>
+    <script src="./assets/three/three.min.js"></script>
+    <script>
+      "use strict";
+      // Sıra: tür, nadirlik, taban değer, yaşam alanı, ağırlık sınırları (kg), renk, zaman.
+      const FISH = [
+        ["Hamsi", 0, 2, "GD", 0.02, 0.12, "#7199ab"],
+        ["Kızılkanat", 0, 2, "G", 0.1, 1.8, "#bd7951"],
+        ["Gümüş Balığı", 0, 3, "GD", 0.03, 0.2, "#a4b8ba"],
+        ["Tatlısu Kefali", 0, 3, "D", 0.3, 3, "#809479"],
+        ["Sazan", 1, 5, "G", 1, 12, "#b19a56"],
+        ["Tatlısu Levreği", 1, 6, "G", 0.4, 3, "#709755"],
+        ["Kadife Balığı", 1, 7, "G", 0.6, 4, "#6e8453"],
+        ["Akbalık", 1, 8, "D", 0.3, 2, "#9cb0a0"],
+        ["Alabalık", 2, 12, "D", 0.4, 4, "#ab8d70"],
+        ["Turna Balığı", 2, 15, "G", 1, 11, "#789356"],
+        ["Yayın Balığı", 2, 18, "G", 3, 36, "#706957", "Akşam Gece"],
+        ["Gökkuşağı Alabalığı", 2, 20, "D", 0.5, 5, "#ba8e9e"],
+        ["Somon", 3, 30, "D", 2, 14, "#cc8a75"],
+        ["Mersin Balığı", 3, 40, "G", 5, 40, "#668797"],
+        ["Altın Sazan", 3, 50, "G", 1, 10, "#dcaa3d"],
+        ["Koi", 3, 60, "G", 0.7, 8, "#d97e4e"],
+        ["Kristal Balık", 4, 100, "D", 0.3, 4, "#5bb9cd"],
+        ["Gölge Turna", 4, 150, "G", 2, 16, "#564d67", "Gece"],
+        ["Ateş Pullu", 4, 200, "D", 1, 8, "#db6247", "Akşam"],
+        ["Göl Kralı", 4, 300, "G", 8, 55, "#c89c41"],
+      ];
+      {
+        // 90 yeni tür: [ad, nadirlik, değer, yaşam alanı, min kg, max kg, renk, zaman]
+        const raw = [
+          [0, "Gümüş Çaça,Dere Pullusu,Sarı Dikenli,Çamur Balığı,Taş Emen,Çıtlık,Küçük Kababurun,Sığ Su Kefali,Yeşil Gobi,Mavi Gobi,Sazan Yavrusu,Göl Kayası,Bıyıklı Çaça,Benekli Dere Balığı,Kum Balığı,Sazlık Kurdu,Nilüfer Balığı,Çakıl Kefali,Kızıl Gözlü,Mercan Çaça,Yosun Yiyen,Dikenli Çaça,Şeffaf Balık,Rüzgar Balığı,Gölge Çaça,Sis Balığı,Pırıl Balık,Çiğ Balığı,Kaya Dibi Balığı,Aynalı Çaça,Kırlangıç Balığı,Bambu Balığı,Çamlık Çaçası,Dere Kurbağa Balığı,Gümüş Dil"],
+          [1, "Kırmızı Benekli Alabalık,Sarı Karabalık,Beyaz Levrek,Taş Sazanı,Aynalı Sazan,Çizgili Levrek,Orman Gölü Balığı,Mavi Yelken,Bakır Pullu,Yeşil Turna,Çiçek Balığı,Bıyıklı Yayın Yavrusu,Siyah Sazan,Gümüş Sazan,Pas Balığı,Karakız,Diken Yelpaze,Çınar Balığı,Kavak Balığı,Gelincik Balığı,Sazlık Turnası,Kızıl Kefal,Çam Balığı,Zeytin Balığı,Nehir Çipurası,Yaprak Balığı,Çayır Balığı,Çakıl Sazanı"],
+          [2, "Kaplan Balığı,Zümrüt Alabalık,Gece Turnası,Kızıl Yayın,Ay Işığı Balığı,Elmas Pullu,Yıldırım Balığı,Fırtına Alabalığı,Öfkeli Turna,Bataklık Devi,Demir Pullu,Bulut Balığı,Çelik Alabalık,Safir Balık,Akik Balığı,Kehribar Balık,Sis Turnası"],
+          [3, "Mor Gökkuşağı,Altın Somon,Zümrüt Mersin,Obsidyen Yayın,Işık Koi,Ay Koi,Güneş Sazanı"],
+          [4, "Orman Ruhu,Zaman Balığı,Ejder Balığı"],
+        ];
+        let sd = 9137;
+        const r = () => (sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0) / 4294967296;
+        const hex = (h, sa, l) => {
+          sa /= 100; l /= 100;
+          const a = sa * Math.min(l, 1 - l),
+            f = (n) => {
+              const k = (n + h / 30) % 12;
+              return Math.round(255 * (l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1))).toString(16).padStart(2, "0");
+            };
+          return "#" + f(0) + f(8) + f(4);
+        };
+        const val = [[2, 3], [5, 8], [12, 20], [30, 60], [100, 300]],
+          wt = [[0.02, 1.5], [0.2, 4], [0.4, 8], [1, 16], [2, 30]],
+          times = ["Akşam", "Gece", "Akşam Gece", "Gündüz"];
+        for (const [rar, list] of raw)
+          for (const n of list.split(",")) {
+            const [lo, hi] = val[rar], [wl, wh] = wt[rar],
+              w1 = +(wl * (0.6 + r() * 0.8)).toFixed(2),
+              w2 = +Math.min(wh * 2, w1 * (2.5 + r() * 5)).toFixed(2);
+            FISH.push([
+              n, rar, Math.round(lo + r() * (hi - lo)), ["G", "D", "GD"][Math.floor(r() * 3)], w1, w2,
+              hex(r() * 360, 35 + r() * 40, 38 + r() * 22),
+              rar >= 2 && r() < 0.35 ? times[Math.floor(r() * 4)] : undefined,
+            ]);
+          }
+      }
+      // Çöpler: [ad, min kg, max kg, renk, şekil, emoji] — para vermez
+      const JUNK = [
+        ["Eski Bot", 0.4, 1.2, "#6b4a30", 0, "🥾"],
+        ["Araba Lastiği", 5, 12, "#26282b", 1, "🛞"],
+        ["Teneke Kutu", 0.03, 0.1, "#b9bfc4", 2, "🥫"],
+        ["Plastik Şişe", 0.02, 0.08, "#a8d8e6", 3, "🧴"],
+        ["Cam Şişe", 0.2, 0.5, "#6ea07a", 3, "🍾"],
+        ["Islak Mont", 0.6, 2, "#4d5f3a", 4, "🧥"],
+        ["Alışveriş Poşeti", 0.02, 0.1, "#d9d6cc", 4, "🛍️"],
+        ["Paslı Zincir", 1, 3, "#7a5a3a", 4, "⛓️"],
+        ["Eski Terlik", 0.1, 0.3, "#c26b3c", 0, "🩴"],
+        ["Kırık Şemsiye", 0.3, 0.8, "#3b3f5c", 4, "☂️"],
+      ];
+      const RODS = [
+        ["Bambu Olta", 0, 1, 1, 1, "#c69d55"],
+        ["Ahşap Olta", 50, 2, 2, 1, "#835636"],
+        ["Fiberglas Olta", 150, 2, 3, 2, "#5d927f"],
+        ["Göl Ustası", 300, 3, 3, 3, "#4793a5"],
+        ["Karbon Olta", 600, 4, 4, 3, "#424b56"],
+        ["Gece Avcısı", 1000, 5, 4, 4, "#655587"],
+        ["Gümüş Olta", 1800, 5, 5, 5, "#afbec7"],
+        ["Altın Olta", 3000, 6, 6, 5, "#d5a944"],
+        ["Kristal Olta", 5000, 7, 7, 6, "#8bc8d8"],
+        ["Efsane Olta", 10000, 9, 8, 8, "#b44e34"],
+      ];
+      const RARITY = ["Yaygın", "Sıradan", "Nadir", "Epik", "Efsanevi"],
+        COLORS = ["#6c7475", "#527448", "#467b9b", "#885a98", "#ad7a1b"];
+      const $ = (id) => document.getElementById(id),
+        fmt = (n) => n.toLocaleString("tr-TR"),
+        kg = (n) => n.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
+      const icons = {
+        fish: '<path d="M3 12Q10 1 18 10l5-4-1 11-4-3Q11 23 3 12Z"/><path d="m8 8 2-3 4 2m-7 7 4 1"/><circle cx="7" cy="11" r=".8" fill="currentColor"/>',
+        rod: '<path d="m3 21 5-6 9-12 4 2v9q0 5-4 3v-2M6 16l3 2"/><circle cx="10" cy="14" r="2"/>',
+        coin: '<circle cx="12" cy="12" r="9"/><path d="m12 6 4 6-4 6-4-6Z"/>',
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
+        moon: '<path d="M20 16A9 9 0 0 1 8 3a9 9 0 1 0 12 13Z"/>',
+        pin: '<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',
+        compass:
+          '<circle cx="12" cy="12" r="9"/><path d="m16 7-2 7-6 3 2-7Z"/>',
+        shop: '<path d="m3 9 2-6h14l2 6q0 5-4 2-3 3-5 0-3 3-5 0-3 3-4-2Zm2 4v8h14v-8M9 21v-6h5v6"/>',
+        bag: '<rect x="4" y="7" width="16" height="14" rx="3"/><path d="M8 7V5q4-5 8 0v2M5 12h14m-8-1v3"/>',
+        book: '<path d="M12 5Q7 2 2 4v15q5-2 10 1 5-3 10-1V4q-5-2-10 1v15"/>',
+        settings:
+          '<path d="m9 3 1-2h4l1 3 3 1 3-1 2 4-2 3v3l1 2-2 4-3-1-3 1-1 3h-4l-1-3-3-1-2 1-2-4 2-2v-4L1 8l2-4 3 1Z" transform="translate(1 1) scale(.91)"/><circle cx="12" cy="12" r="3"/>',
+        lake: '<path d="m2 13 6-9 6 9m-3-4 4-6 7 10M2 17q3-2 6 0t6 0 8 0M2 21q3-2 6 0t6 0 8 0"/>',
+      };
+      function icon(k, size = 20) {
+        return (
+          '<svg style="vertical-align:middle" width="' +
+          size +
+          '" height="' +
+          size +
+          '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          icons[k] +
+          "</svg>"
+        );
+      }
+      document
+        .querySelectorAll("[data-icon]")
+        .forEach(
+          (e) =>
+            (e.innerHTML = icon(
+              e.dataset.icon,
+              e.dataset.icon === "pin" ? 14 : 20,
+            )),
+        );
+      const fresh = () => ({
+        coins: 0,
+        owned: [0],
+        rod: 0,
+        fish: {},
+        quality: "Orta",
+        shadow: false,
+        sound: true,
+      });
+      let save = fresh();
+      try {
+        Object.assign(save, JSON.parse(localStorage.getItem("olta-vadisi-1")));
+      } catch {}
+      save.sound = true;
+      function persist() {
+        try {
+          localStorage.setItem("olta-vadisi-1", JSON.stringify(save));
+        } catch {}
+      }
+      function fishArt(i, locked = false) {
+        const f = FISH[i],
+          h = 8 + ((i * 7) % 10),
+          w = 32 + (i % 5) * 3,
+          c = locked ? "#343e35" : f[6],
+          fin = locked ? c : "#596b5e";
+        return (
+          '<svg width="105" height="56" viewBox="0 0 110 60"><path fill="' +
+          fin +
+          '" d="m24 28-16-12 3 16-3 13 17-10 22-5 14-21 11 17-9 11-10 13-9-15Z"/><ellipse cx="58" cy="30" rx="' +
+          w +
+          '" ry="' +
+          h +
+          '" fill="' +
+          c +
+          '"/>' +
+          (locked
+            ? ""
+            : '<path d="m49 31 12 1-8 8Z" fill="' +
+              fin +
+              '"/><circle cx="81" cy="27" r="2.5" fill="#28372e"/>' +
+              Array.from(
+                { length: 3 + (i % 6) },
+                (_, j) =>
+                  '<circle cx="' +
+                  (37 + j * 5) +
+                  '" cy="' +
+                  (25 + (j % 2) * 3) +
+                  '" r="1.6" fill="#fff" opacity=".55"/>',
+              ).join("")) +
+          "</svg>"
+        );
+      }
+    </script>
+    <script>
+      if (!window.THREE) {
+        $("headline").textContent = "3D motoru yüklenemedi";
+        $("hint").textContent =
+          "Oyun dosyaları yüklenemedi. Sayfayı yenile.";
+        throw Error("Three.js unavailable");
+      }
+      const T = THREE,
+        scene = new T.Scene(),
+        cam = new T.PerspectiveCamera(43, 1, 0.1, 210),
+        renderer = new T.WebGLRenderer({
+          canvas: $("view"),
+          antialias: true,
+          powerPreference: "high-performance",
+        });
+      renderer.outputColorSpace = T.SRGBColorSpace;
+      const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+      let seed = 44291;
+      function rnd() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+      const matCache = new Map();
+      function mat(color) {
+        if (!matCache.has(color))
+          matCache.set(
+            color,
+            new T.MeshLambertMaterial({ color, flatShading: true }),
+          );
+        return matCache.get(color);
+      }
+      const cube = new T.BoxGeometry(1, 1, 1),
+        rockGeo = new T.IcosahedronGeometry(1, 0),
+        dummy = new T.Object3D(),
+        PI = Math.PI;
+      function object(geo, col, x, y, z, sx, sy, sz, parent = scene) {
+        const m = new T.Mesh(geo, mat(col));
+        m.position.set(x, y, z);
+        m.scale.set(sx, sy, sz);
+        parent.add(m);
+        m.castShadow = m.receiveShadow = true;
+        return m;
+      }
+      function batch(geo, items) {
+        const m = new T.InstancedMesh(geo, mat("#ffffff"), items.length);
+        items.forEach(([x, y, z, a, b, c, r, color], i) => {
+          dummy.position.set(x, y, z);
+          dummy.rotation.set(0, r, 0);
+          dummy.scale.set(a, b, c);
+          dummy.updateMatrix();
+          m.setMatrixAt(i, dummy.matrix);
+          m.setColorAt(i, new T.Color(color));
+        });
+        m.castShadow = m.receiveShadow = true;
+        scene.add(m);
+        return m;
+      }
+      function triangles(pos, colors) {
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+        g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+        g.computeVertexNormals();
+        const m = new T.Mesh(
+          g,
+          new T.MeshLambertMaterial({
+            vertexColors: true,
+            flatShading: true,
+            side: T.DoubleSide,
+          }),
+        );
+        scene.add(m);
+        m.receiveShadow = true;
+        return m;
+      }
+      const skyColor = new T.Color("#a6d5df");
+      scene.background = skyColor;
+      scene.fog = new T.FogExp2("#c4d9ce", 0.0078);
+      const hemi = new T.HemisphereLight(0xfff4dc, 0x9ba38b, 1.8);
+      scene.add(hemi);
+      const sun = new T.DirectionalLight(0xffefcf, 2.1);
+      sun.position.set(-25, 45, 12);
+      scene.add(sun);
+      sun.shadow.mapSize.set(1024, 1024);
+      Object.assign(sun.shadow.camera, {
+        left: -32,
+        right: 32,
+        top: 32,
+        bottom: -32,
+        far: 105,
+      });
+      sun.shadow.bias = -0.001;
+      sun.castShadow = true;
+      // Her dağ, ortak köşeleri olan renkli üçgen kuşaklarından oluşur.
+      function mountain(x, z, rx, rz, height, snow) {
+        const n = 9,
+          p = [],
+          c = [],
+          rings = [],
+          off = rnd() * 2,
+          crest = rnd() * 4 - 2;
+        for (let l = 0; l < 4; l++) {
+          let ring = [];
+          for (let i = 0; i < n; i++) {
+            let a = (i * 2 * PI) / n + off,
+              rad = [1, 0.59, 0.29, 0][l] * (0.9 + rnd() * 0.17);
+            ring.push(
+              vec(
+                x + (crest * l) / 3 + Math.cos(a) * rx * rad,
+                [0, 0.39, 0.72, 1][l] * height +
+                  (l === 1 || l === 2 ? (rnd() - 0.5) * height * 0.17 : 0),
+                z + Math.sin(a) * rz * rad,
+              ),
+            );
+          }
+          rings.push(ring);
+        }
+        for (let l = 0; l < 3; l++)
+          for (let i = 0; i < n; i++) {
+            let j = (i + 1) % n;
+            for (const t of [
+              [rings[l][i], rings[l + 1][i], rings[l][j]],
+              [rings[l][j], rings[l + 1][i], rings[l + 1][j]],
+            ]) {
+              if (l === 2 && t[1].distanceTo(t[2]) < 0.01) continue;
+              const color = new T.Color(
+                (snow && l === 2
+                  ? ["#f2f0d9", "#e3e9de", "#d1e0df"]
+                  : l === 0
+                    ? ["#658d76", "#739681", "#75978b"]
+                    : ["#879f99", "#90a8a4", "#819998"])[Math.floor(rnd() * 3)],
+              );
+              t.forEach((v) => {
+                p.push(v.x, v.y - 1, v.z);
+                c.push(color.r, color.g, color.b);
+              });
+            }
+          }
+        triangles(p, c);
+      }
+      for (let i = 0; i < 9; i++)
+        mountain(
+          -95 + i * 24,
+          -80 - rnd() * 12,
+          24 + rnd() * 13,
+          19,
+          20 + rnd() * 17,
+          true,
+        );
+      for (let i = 0; i < 8; i++)
+        mountain(
+          -85 + i * 25,
+          -54 - rnd() * 12,
+          18 + rnd() * 14,
+          15,
+          9 + rnd() * 12,
+          false,
+        );
+      const stream = new T.CatmullRomCurve3([
+          vec(34, 5, -35),
+          vec(26, 3.9, -25),
+          vec(30, 2.9, -18),
+          vec(23, 1.9, -12),
+          vec(21, 1.3, -6),
+          vec(15, 0.9, -4),
+          vec(10.6, 0.78, -5.5),
+          vec(9.8, 0.04, -5.7),
+        ]),
+        samples = stream.getPoints(100);
+      function width(t) {
+        return 1.2 + 0.48 * Math.sin(t * PI * 3) + t * 0.7;
+      }
+      const back = (x) => -23 + 3 * Math.sin(x * 0.15) + 2 * Math.cos(x * 0.29),
+        right = (z) => 12.2 + 0.09 * (z + 5) + 1.7 * Math.sin(z * 0.21),
+        front = (x) => 17 + 3.4 * Math.sin(x * 0.23) + x * 0.25;
+      function land(x, z) {
+        let margin = Math.max(back(x) - z, x - right(z), -28 - x, z - front(x));
+        let y =
+          Math.min(6, 0.04 + margin * 0.32) +
+          Math.max(0, margin) * 0.015 * Math.sin(x * 0.41);
+        if (x > 9 && z < 0) {
+          let d = 1e6,
+            near = 0;
+          for (let j = 0; j < samples.length; j += 2) {
+            let s = samples[j],
+              dd = (s.x - x) ** 2 + (s.z - z) ** 2;
+            if (dd < d) {
+              d = dd;
+              near = j;
+            }
+          }
+          let s = samples[near],
+            edge = Math.sqrt(d) - width(near / 100);
+          if (edge < 4) y = Math.min(y, s.y - 0.36 + Math.max(0, edge) * 0.7);
+        }
+        return y;
+      }
+      const terrainP = [],
+        terrainC = [],
+        rows = [];
+      for (let j = 0; j <= 55; j++) {
+        const row = [];
+        for (let i = 0; i <= 82; i++) {
+          let x = -61 + i * 1.5 + (rnd() - 0.5) * 0.6,
+            z = -50 + j * 1.5 + (rnd() - 0.5) * 0.6;
+          row.push(vec(x, land(x, z), z));
+        }
+        rows.push(row);
+      }
+      for (let j = 0; j < 55; j++)
+        for (let i = 0; i < 82; i++)
+          for (const tri of [
+            [rows[j][i], rows[j + 1][i], rows[j][i + 1]],
+            [rows[j + 1][i], rows[j + 1][i + 1], rows[j][i + 1]],
+          ]) {
+            let h = (tri[0].y + tri[1].y + tri[2].y) / 3;
+            if (h < -0.65) continue;
+            let col = new T.Color(
+              h < 0.44 ? "#cbbd92" : h < 0.95 ? "#abc07a" : "#8ca86c",
+            );
+            col.multiplyScalar(0.94 + rnd() * 0.1);
+            tri.forEach((v) => {
+              terrainP.push(v.x, v.y, v.z);
+              terrainC.push(col.r, col.g, col.b);
+            });
+          }
+      triangles(terrainP, terrainC);
+      const lakeMat = new T.ShaderMaterial({
+        uniforms: { t: { value: 0 }, night: { value: 0 } },
+        vertexShader:
+          "varying vec3 w; void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}",
+        fragmentShader: `varying vec3 w;uniform float t;uniform float night;void main(){float a=sin(w.z*.20+w.x*.05)+.45*sin(w.x*.17-w.z*.35);vec3 col=mix(vec3(.16,.54,.54),vec3(.37,.75,.70),smoothstep(-1.4,1.4,a));float line=sin(w.z*7.+.34*sin(w.x*1.7+t*.65)+t*.9);float mask=sin(w.x*1.4+w.z*.7+t*.23)+sin(w.z*3.-w.x*.62);col+=smoothstep(.91,.995,line)*smoothstep(1.18,1.72,mask)*.19;gl_FragColor=vec4(col*(1.-night*.63),1.);}`,
+      });
+      const lake = new T.Mesh(new T.PlaneGeometry(115, 92), lakeMat);
+      lake.rotation.x = -PI / 2;
+      scene.add(lake);
+      const rp = [],
+        uv = [],
+        idx = [];
+      for (let i = 0; i <= 100; i++) {
+        const s = samples[i],
+          d = stream.getTangent(i / 100),
+          w = width(i / 100);
+        for (let side of [-1, 1]) {
+          rp.push(s.x + d.z * w * side, s.y + 0.025, s.z - d.x * w * side);
+          uv.push((side + 1) / 2, i / 100);
+        }
+        if (i) {
+          let k = i * 2;
+          idx.push(k - 2, k - 1, k, k - 1, k + 1, k);
+        }
+      }
+      const rg = new T.BufferGeometry();
+      rg.setAttribute("position", new T.Float32BufferAttribute(rp, 3));
+      rg.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+      rg.setIndex(idx);
+      const riverMat = new T.ShaderMaterial({
+        side: T.DoubleSide,
+        uniforms: lakeMat.uniforms,
+        vertexShader:
+          "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+        fragmentShader:
+          "varying vec2 v;uniform float t;uniform float night;void main(){float q=v.y*64.-cos(v.y*9.42)*1.8;float a=sin(q-t*2.8+sin(v.x*18.)*.7);float foam=smoothstep(.85,1.,a)*smoothstep(.3,.9,sin(v.x*47.+q*.17));vec3 c=mix(vec3(.29,.65,.62),vec3(.85,.95,.85),foam*.8+v.y*v.y*.14);gl_FragColor=vec4(c*(1.-night*.63),1.);}",
+      });
+      scene.add(new T.Mesh(rg, riverMat));
+      // Orman, taşlar ve kıyı bitkileri geometri ve çizim çağrılarını paylaşır.
+      const trunks = [],
+        cones = [],
+        rocks = [],
+        grass = [],
+        reeds = [],
+        heads = [],
+        foam = [];
+      const greens = ["#315d4a", "#416b4b", "#50784e", "#487657", "#5c8255"];
+      function pine(x, z, h) {
+        let y = land(x, z),
+          r = rnd() * 6;
+        trunks.push([
+          x,
+          y + h * 0.24,
+          z,
+          h * 0.05,
+          h * 0.5,
+          h * 0.05,
+          r,
+          "#775e41",
+        ]);
+        for (let k = 0; k < 3; k++) {
+          let size = h * (0.285 - 0.057 * k);
+          cones.push([
+            x,
+            y + h * (0.4 + 0.215 * k),
+            z,
+            size,
+            h * (0.5 - 0.065 * k),
+            size,
+            r + k * 0.38,
+            greens[Math.floor(rnd() * greens.length)],
+          ]);
+        }
+      }
+      for (let i = 0; i < 700; i++) {
+        let x = rnd() * 100 - 49,
+          z = rnd() * 62 - 46,
+          h = land(x, z);
+        if (
+          h < 0.85 ||
+          (z > 10 && Math.abs(x) < 16) ||
+          (x > 10 && x < 18 && z < 4 && z > -11)
+        )
+          continue;
+        pine(x, z, 2.5 + rnd() * 4.9);
+      }
+      for (let i = 0; i < 530; i++) {
+        let x = rnd() * 75 - 37,
+          z = rnd() * 58 - 37,
+          y = land(x, z);
+        if (y < -0.65 || y > 2.6 || (Math.abs(x + 4) < 3 && z > 4)) continue;
+        let s = 0.25 + rnd() * 1.4;
+        rocks.push([
+          x,
+          y + 0.12,
+          z,
+          s,
+          s * 0.72,
+          s * 0.84,
+          rnd() * 6,
+          ["#929587", "#a6a495", "#747e76"][i % 3],
+        ]);
+      }
+      for (let i = 0; i < 720; i++) {
+        let x = rnd() * 77 - 38,
+          z = rnd() * 53 - 29,
+          y = land(x, z);
+        if (y < 0.1 || y > 1.7) continue;
+        for (let k = 0; k < 3; k++)
+          grass.push([
+            x + k * 0.14,
+            y + 0.24,
+            z + k * 0.08,
+            0.13,
+            0.5 + rnd() * 0.5,
+            0.13,
+            rnd() * 6,
+            "#83944e",
+          ]);
+      }
+      for (let i = 0; i < 190; i++) {
+        let x = rnd() * 56 - 27,
+          z = rnd() * 49 - 27,
+          y = land(x, z);
+        if (y < -0.7 || y > 0.17) continue;
+        for (let k = 0; k < 5; k++) {
+          let xx = x + rnd() * 0.47,
+            zz = z + rnd() * 0.46,
+            h = 1 + rnd() * 0.7;
+          reeds.push([xx, y + h / 2, zz, 0.037, h, 0.037, 0, "#737c40"]);
+          heads.push([xx, y + h, zz, 0.075, 0.29, 0.075, 0, "#845a34"]);
+        }
+      }
+      for (let i = 0; i < 22; i++) {
+        let s = samples[72 + Math.floor(rnd() * 29)],
+          x = s.x + (rnd() - 0.5) * 4,
+          z = s.z + (rnd() - 0.5) * 2;
+        foam.push([
+          x,
+          s.y + 0.06,
+          z,
+          0.2 + rnd() * 0.6,
+          0.026,
+          0.13,
+          rnd(),
+          "#d7ebd7",
+        ]);
+        if (i % 5 === 0)
+          rocks.push([
+            x,
+            s.y + 0.12,
+            z,
+            0.47,
+            0.34,
+            0.44,
+            rnd() * 5,
+            "#868e80",
+          ]);
+      }
+      for (let i = 0; i < 22; i++)
+        foam.push([
+          9.6 - rnd() * 3,
+          0.042,
+          -5.7 + (rnd() - 0.5) * 1.5,
+          0.25 + rnd() * 0.8,
+          0.016,
+          0.065,
+          0,
+          "#b7e0cd",
+        ]);
+      const trunkMesh = batch(new T.CylinderGeometry(1, 1, 1, 5, 1, true), trunks);
+      const crownMesh = batch(new T.ConeGeometry(1, 1, 6, 1, true), cones);
+      trunkMesh.computeBoundingSphere();
+      crownMesh.computeBoundingSphere();
+      // Ağaç gizleme: yalnızca kamera → karakter (ve şamandıra) görüş hattını kesen
+      // ağaçlar küçülerek kaybolur. Uzaktaki / yandaki / karakterin ötesindeki ağaçlara dokunulmaz.
+      const trunkMatrices = trunkMesh.instanceMatrix.array.slice(),
+        crownMatrices = crownMesh.instanceMatrix.array.slice(),
+        hiddenTrees = new Uint8Array(trunks.length),
+        treeVis = new Float32Array(trunks.length).fill(1),
+        treeInfo = trunks.map(([x, ty, z, , sy]) => ({ x, z, h: sy * 2, b: ty - sy * 0.48 })),
+        headPt = vec();
+      function treeRadiusAt(t, y) {
+        const hr = (y - t.b) / t.h;
+        if (hr < -0.02 || hr > 1.03) return -1;
+        const trunk = t.h * 0.05;
+        return hr < 0.28 ? trunk : trunk + t.h * 0.29 * Math.max(0, 1 - (hr - 0.28) / 0.78);
+      }
+      function blocks(t, a, b, m) {
+        const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1e-6,
+          u = ((t.x - a.x) * dx + (t.z - a.z) * dz) / l2;
+        if (u < 0 || u > 1) return false; // kameranın arkasında ya da hedefin ötesinde
+        const d = Math.hypot(a.x + dx * u - t.x, a.z + dz * u - t.z),
+          r = treeRadiusAt(t, a.y + (b.y - a.y) * u);
+        return r >= 0 && d < r + m;
+      }
+      function scaleInstance(out, src, k, t, e) {
+        for (let j = 0; j < 16; j++) out[k + j] = src[k + j];
+        if (e >= 1) return;
+        for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) out[k + j] = src[k + j] * e;
+        out[k + 12] = t.x + (src[k + 12] - t.x) * e;
+        out[k + 13] = t.b + (src[k + 13] - t.b) * e;
+        out[k + 14] = t.z + (src[k + 14] - t.z) * e;
+      }
+      function clearForeground(dt = 0.016) {
+        headPt.set(man.position.x, man.position.y + 1.7, man.position.z);
+        const fl = float.visible ? float.position : null, cp = cam.position;
+        let changed = false;
+        for (let i = 0; i < treeInfo.length; i++) {
+          const t = treeInfo[i], m = hiddenTrees[i] ? 1.3 : 0.75;
+          let hit = blocks(t, cp, headPt, m) || (fl !== null && blocks(t, cp, fl, m * 0.8));
+          if (!hit) { // kamera bir ağacın tacının içine girmişse
+            const rc = treeRadiusAt(t, cp.y);
+            hit = rc >= 0 && Math.hypot(cp.x - t.x, cp.z - t.z) < rc + 0.8;
+          }
+          hiddenTrees[i] = hit ? 1 : 0;
+          const v = treeVis[i], target = hit ? 0 : 1;
+          if (v === target) continue;
+          const nv = target > v ? Math.min(1, v + dt * 3.5) : Math.max(0, v - dt * 7);
+          treeVis[i] = nv;
+          const e = nv < 0.03 ? 0 : nv * nv * (3 - 2 * nv);
+          scaleInstance(trunkMesh.instanceMatrix.array, trunkMatrices, i * 16, t, e);
+          for (let l = 0; l < 3; l++)
+            scaleInstance(crownMesh.instanceMatrix.array, crownMatrices, (i * 3 + l) * 16, t, e);
+          changed = true;
+        }
+        if (changed) {
+          trunkMesh.instanceMatrix.needsUpdate = true;
+          crownMesh.instanceMatrix.needsUpdate = true;
+        }
+      }
+      batch(rockGeo, rocks);
+      batch(new T.ConeGeometry(1, 1, 3, 1, true), grass);
+      batch(cube, reeds);
+      batch(rockGeo, heads);
+      batch(rockGeo, foam);
+      // Bulut kümeleri ve uzaktaki kuş siluetleri.
+      const clouds = [];
+      for (let i = 0; i < 13; i++) {
+        let x = i * 14 - 80,
+          z = -75 - rnd() * 19,
+          y = 20 + rnd() * 10;
+        for (let k = 0; k < 4; k++)
+          clouds.push([
+            x + k * 1.6,
+            y + rnd(),
+            z,
+            3 + rnd() * 3,
+            1 + rnd() * 1.2,
+            2,
+            rnd() * 5,
+            "#faf3df",
+          ]);
+      }
+      batch(rockGeo, clouds);
+      const birds = [];
+      for (let i = 0; i < 11; i++) {
+        let x = -22 + rnd() * 50,
+          y = 10 + rnd() * 7,
+          z = -43 + rnd() * 8;
+        birds.push(
+          x - 0.52,
+          y + 0.15,
+          z,
+          x,
+          y - 0.08,
+          z,
+          x,
+          y - 0.08,
+          z,
+          x + 0.48,
+          y + 0.23,
+          z,
+        );
+      }
+      let bg = new T.BufferGeometry();
+      bg.setAttribute("position", new T.Float32BufferAttribute(birds, 3));
+      scene.add(
+        new T.LineSegments(bg, new T.LineBasicMaterial({ color: 0x506d65 })),
+      );
+      const dock = new T.Group();
+      dock.position.set(-3.5, 0.84, 5);
+      dock.rotation.y = -0.21;
+      scene.add(dock);
+      let planks = [];
+      for (let i = 0; i < 33; i++) {
+        let z = i * 0.43;
+        planks.push([
+          0,
+          0,
+          z,
+          3.1 + rnd() * 0.1,
+          0.22,
+          0.408,
+          0,
+          ["#a9794e", "#b58758", "#ac7d50", "#bb9060"][i % 4],
+        ]);
+      }
+      const deck = batch(cube, planks);
+      dock.add(deck);
+      const posts = [];
+      for (let i of [0, 6, 13, 20, 27, 32])
+        for (let x of [-1.52, 1.52])
+          posts.push([x, -0.31, i * 0.43, 0.18, 2, 0.18, 0, "#805d43"]);
+      dock.add(batch(new T.CylinderGeometry(1, 1.14, 1, 7), posts));
+      // Karakterin hareketli parçaları grup eksenleri çevresinde döner.
+      const man = new T.Group();
+      scene.add(man);
+      man.position.set(-3.4, 0.96, 5.65);
+      man.rotation.y = -0.65;
+      function limb(parent, x, y, z) {
+        let g = new T.Group();
+        parent.add(g);
+        g.position.set(x, y, z);
+        return g;
+      }
+      function box(p, c, x, y, z, a, b, d) {
+        return object(cube, c, x, y, z, a, b, d, p);
+      }
+      const torso = limb(man, 0, 1.03, 0),
+        legs = [],
+        arms = [];
+      const rounded = new T.SphereGeometry(1, 10, 7);
+      function oval(parent, color, x, y, z, rx, ry, rz) {
+        return object(rounded, color, x, y, z, rx, ry, rz, parent);
+      }
+      for (let side of [-1, 1]) {
+        let leg = limb(man, side * 0.21, 1.07, 0);
+        oval(leg, "#364a48", 0, -0.37, 0, 0.18, 0.45, 0.2);
+        oval(leg, "#594837", 0, -0.78, 0, 0.19, 0.28, 0.2);
+        oval(leg, "#514534", 0, -0.91, -0.08, 0.2, 0.16, 0.31);
+        legs.push(leg);
+      }
+      oval(torso, "#b46b3f", 0, 0.52, 0, 0.46, 0.57, 0.32);
+      oval(torso, "#657052", 0, 0.48, 0, 0.47, 0.49, 0.34);
+      oval(torso, "#be834b", 0, 0.99, 0, 0.27, 0.13, 0.24);
+      for (let s of [-1, 1]) {
+        box(torso, "#818660", s * 0.21, 0.51, -0.28, 0.2, 0.2, 0.08);
+        let arm = limb(torso, s * 0.51, 0.88, 0);
+        oval(arm, "#b76239", 0, -0.17, 0, 0.18, 0.28, 0.19);
+        oval(arm, "#dca377", 0, -0.46, -0.06, 0.12, 0.23, 0.14);
+        oval(arm, "#dcaa80", 0, -0.61, -0.13, 0.13, 0.13, 0.14);
+        arms.push(arm);
+      }
+      const head = limb(torso, 0, 1.29, -0.02);
+      oval(head, "#dcaa80", 0, 0, 0, 0.32, 0.36, 0.29);
+      oval(head, "#66513e", 0, 0.08, 0.09, 0.324, 0.29, 0.255);
+      oval(head, "#73604b", 0, -0.16, -0.045, 0.29, 0.22, 0.25);
+      oval(head, "#c99572", 0, -0.19, -0.282, 0.075, 0.018, 0.018);
+      oval(head, "#d89870", 0, -0.03, -0.29, 0.078, 0.095, 0.092);
+      const eyes = [], brows = [];
+      for (const side of [-1, 1]) {
+        oval(head, "#d59a73", side * 0.305, 0, 0.012, 0.066, 0.094, 0.054);
+        const eyeSocket = limb(head, side * 0.12, 0.061, -0.26);
+        eyeSocket.rotation.y = -side * 0.27;
+        oval(eyeSocket, "#fff0d8", 0, 0, 0, 0.072, 0.049, 0.026);
+        oval(eyeSocket, "#384332", 0, 0, -0.023, 0.029, 0.034, 0.013);
+        eyes.push(eyeSocket);
+        brows.push(oval(head, "#584537", side * 0.12, 0.143, -0.247, 0.086, 0.023, 0.025));
+      }
+      object(
+        new T.CylinderGeometry(1, 1, 1, 9),
+        "#c9ac70",
+        0,
+        0.29,
+        0,
+        0.55,
+        0.11,
+        0.5,
+        head,
+      );
+      object(
+        new T.CylinderGeometry(0.76, 1, 1, 9),
+        "#c4a065",
+        0,
+        0.5,
+        0,
+        0.36,
+        0.37,
+        0.34,
+        head,
+      );
+      object(
+        new T.CylinderGeometry(0.95, 1, 1, 9),
+        "#695d40",
+        0,
+        0.36,
+        0,
+        0.36,
+        0.095,
+        0.34,
+        head,
+      );
+      // ---- Ek kıyafet detayları: kemer, askılı önlük, atkı, bot tabanı, çanta, saat ----
+      const cylG = new T.CylinderGeometry(1, 1, 1, 12);
+      for (const leg of legs) {
+        oval(leg, "#2b2622", 0, -1.0, -0.1, 0.205, 0.05, 0.335);
+        oval(leg, "#6b5236", 0, -0.66, 0, 0.215, 0.05, 0.225);
+        oval(leg, "#3d4a3a", 0, -0.12, 0, 0.215, 0.2, 0.235);
+      }
+      object(cylG, "#33261a", 0, 0.1, 0, 0.455, 0.07, 0.33, torso);
+      box(torso, "#cfae55", 0, 0.1, -0.335, 0.1, 0.075, 0.03);
+      for (const sd of [-1, 1]) {
+        box(torso, "#4a5a45", sd * 0.2, 0.82, -0.31, 0.07, 0.6, 0.03);
+        oval(arms[sd < 0 ? 0 : 1], "#a7552f", 0, -0.34, -0.04, 0.135, 0.05, 0.155);
+      }
+      for (const y of [0.3, 0.6, 0.9]) oval(torso, "#2b2b2b", 0, y, -0.335, 0.025, 0.025, 0.015);
+      oval(torso, "#a63d2e", 0, 1.06, -0.08, 0.27, 0.075, 0.25);
+      box(torso, "#6a5638", 0.5, 0.12, 0.12, 0.17, 0.24, 0.14);
+      box(torso, "#58472c", 0.5, 0.25, 0.12, 0.19, 0.04, 0.16);
+      oval(arms[0], "#2d2d2d", 0, -0.56, -0.12, 0.145, 0.035, 0.15);
+      oval(arms[0], "#d9d4c4", 0, -0.545, -0.12, 0.07, 0.02, 0.07);
+
+      // ---- Olta: 3 parçalı (eğilebilir) gövde, kabza, makara, kılavuz halkalar ----
+      const rod = limb(arms[1], 0, -0.62, -0.15),
+        tip = new T.Group(),
+        segs = [];
+      rod.rotation.set(-0.87, 0, -0.2);
+      arms[1].rotation.x = 0.58;
+      // kabza, makara, halka rengi, kalınlık, aksesuar seviyesi (0 sade, 1 sargılı, 2 metalik, 3 parlayan)
+      const RODX = [
+        ["#7a5a2e", "#6b6a5a", "#8a8a7a", 1.25, 0],
+        ["#4a3322", "#5b5b52", "#a08c5a", 1.1, 0],
+        ["#2f6a58", "#7d8f93", "#c8d0d2", 1.0, 1],
+        ["#276c80", "#2b3c44", "#d7e4e8", 0.95, 1],
+        ["#1c2128", "#3a424b", "#9aa5ae", 0.85, 1],
+        ["#3d2f5c", "#2a2438", "#b9a8e8", 0.9, 2],
+        ["#8b9aa3", "#c5d0d6", "#ffffff", 0.85, 2],
+        ["#8a6a1f", "#d5a944", "#ffe28a", 0.85, 2],
+        ["#4b8fa3", "#8bc8d8", "#e8fbff", 0.8, 3],
+        ["#7a2e1d", "#b44e34", "#ffb27a", 0.8, 3],
+      ];
+      function glowMat(c, k) {
+        return new T.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: k });
+      }
+      function equip() {
+        const i = save.rod, L = 3.0 + i * 0.19, sl = L / 3, X = RODX[i], rb = 0.05 * X[3];
+        rod.clear();
+        segs.length = 0;
+        const radius = (f) => rb * (1 - 0.74 * f);
+        // kabza (mantar), alt kapak, makara yuvası
+        object(cylG, X[0], 0, 0.05, 0, 0.065, 0.78, 0.065, rod);
+        object(rockGeo, "#2b2b2b", 0, -0.34, 0, 0.07, 0.05, 0.07, rod);
+        object(cylG, X[2], 0, 0.5, 0, 0.075, 0.09, 0.075, rod);
+        // gövde parçaları
+        for (let k = 0; k < 3; k++) {
+          const g = new T.Group();
+          g.position.y = k ? sl : 0.45;
+          (k ? segs[k - 1] : rod).add(g);
+          segs.push(g);
+          const m = new T.Mesh(
+            new T.CylinderGeometry(radius((k + 1) / 3), radius(k / 3), sl, 8),
+            X[4] === 3 && k > 0 ? glowMat(RODS[i][5], 0.45) : mat(RODS[i][5]),
+          );
+          m.position.y = sl / 2;
+          m.castShadow = true;
+          g.add(m);
+          if (k) object(cylG, X[2], 0, 0, 0, radius(k / 3) * 1.45, 0.05, radius(k / 3) * 1.45, g);
+        }
+        // kılavuz halkalar (üst seviye olta = daha çok halka)
+        const n = 4 + (i >> 1);
+        for (let j = 0; j < n; j++) {
+          const f = 0.12 + 0.88 * Math.pow(j / (n - 1), 0.85),
+            idx = Math.min(2, Math.floor(f * 3 - 1e-6)),
+            y = f * L - idx * sl,
+            rr = 0.055 * (1 - 0.6 * f) + 0.012,
+            ring = new T.Mesh(new T.TorusGeometry(rr, 0.007, 4, 9), mat(X[2]));
+          ring.position.set(0, y, -(radius(f) + rr * 0.85));
+          segs[idx].add(ring);
+          if (X[4] >= 1) object(cylG, X[2], 0, y, 0, radius(f) * 1.2, 0.05, radius(f) * 1.2, segs[idx]);
+        }
+        // makara: gövde, misina bobini, sap ve kol
+        const rs = 0.075 + i * 0.006,
+          spool = object(cylG, X[4] >= 2 ? "#ffffff" : X[1], 0, 0.62, 0.15, rs, 0.1, rs, rod);
+        if (X[4] >= 2) spool.material = glowMat(X[1], X[4] === 3 ? 0.55 : 0.12);
+        spool.rotation.z = PI / 2;
+        const bob = object(cylG, "#d8d4bf", 0, 0.62, 0.15, rs * 0.72, 0.115, rs * 0.72, rod);
+        bob.rotation.z = PI / 2;
+        box(rod, X[1], 0, 0.62, 0.065, 0.03, 0.15, 0.07);
+        box(rod, X[1], 0.085, 0.62, 0.15, 0.018, 0.02, rs * 1.35);
+        object(rockGeo, X[2], 0.095, 0.62, 0.15 + rs * 1.35 * 0.5, 0.028, 0.028, 0.028, rod);
+        // uç halkası
+        tip.position.set(0, sl, 0);
+        segs[2].add(tip);
+        object(rockGeo, X[2], 0, 0, 0, 0.022, 0.022, 0.022, tip);
+        $("rodName").textContent = RODS[i][0];
+      }
+      function bendRod(b) {
+        const st = 1 / (1 + save.rod * 0.12);
+        segs[0].rotation.x = -b * 0.1 * st;
+        segs[1].rotation.x = -b * 0.24 * st;
+        segs[2].rotation.x = -b * 0.4 * st;
+      }
+      const float = new T.Group();
+      scene.add(float);
+      object(rockGeo, "#e66538", 0, 0.11, 0, 0.15, 0.2, 0.15, float);
+      object(rockGeo, "#fff4d3", 0, -0.01, 0, 0.14, 0.115, 0.14, float);
+      const linePts = new Float32Array(9),
+        lineGeo = new T.BufferGeometry();
+      lineGeo.setAttribute("position", new T.BufferAttribute(linePts, 3));
+      const line = new T.Line(
+        lineGeo,
+        new T.LineBasicMaterial({
+          color: 0x514c38,
+          transparent: true,
+          opacity: 0.72,
+        }),
+      );
+      line.frustumCulled = false;
+      scene.add(line);
+      const leaves = new T.InstancedMesh(rockGeo, mat("#b5a552"), 6);
+      leaves.frustumCulled = false;
+      scene.add(leaves);
+      const drops = new T.InstancedMesh(rockGeo, mat("#d5efdf"), 18);
+      drops.frustumCulled = false;
+      scene.add(drops);
+      const trophy = new T.Group();
+      scene.add(trophy);
+      const catchBody = object(
+        rockGeo,
+        "#729278",
+        0,
+        0,
+        0,
+        0.51,
+        0.23,
+        0.17,
+        trophy,
+      );
+      const catchTail = object(
+        new T.ConeGeometry(1, 1, 3),
+        "#697960",
+        -0.45,
+        0,
+        0,
+        0.24,
+        0.34,
+        0.09,
+        trophy,
+      );
+      catchTail.rotation.z = -Math.PI / 2;
+      object(
+        rockGeo,
+        "#29352d",
+        0.31,
+        0.055,
+        0.095,
+        0.036,
+        0.036,
+        0.036,
+        trophy,
+      );
+      trophy.visible = false;
+
+      // ---- Tabure: iskelenin başlangıç noktası ----
+      const stool = new T.Group();
+      stool.position.set(-3.4, 0.97, 5.65);
+      scene.add(stool);
+      object(cube, "#a77c4c", 0, 0.5, 0, 0.56, 0.06, 0.4, stool);
+      object(cube, "#3f5d6e", 0, 0.54, 0, 0.5, 0.025, 0.34, stool);
+      for (const lx of [-1, 1])
+        for (const lz of [-1, 1]) {
+          const lg = object(cube, "#6f5236", lx * 0.2, 0.24, lz * 0.13, 0.05, 0.52, 0.05, stool);
+          lg.rotation.z = -lx * 0.1;
+          lg.rotation.x = lz * 0.08;
+        }
+      object(cube, "#6f5236", 0, 0.2, 0, 0.4, 0.035, 0.035, stool);
+
+      // ---- Kova: karakterin yanında, yakalanan balıklar içinde durur ----
+      const bucket = new T.Group(), bucketSlots = [];
+      scene.add(bucket);
+      {
+        const body = new T.Mesh(
+          new T.CylinderGeometry(0.27, 0.2, 0.42, 14, 1, true),
+          new T.MeshLambertMaterial({ color: "#c2503a", side: T.DoubleSide }),
+        );
+        body.position.y = 0.21;
+        body.castShadow = true;
+        bucket.add(body);
+        object(cylG, "#8a3624", 0, 0.01, 0, 0.2, 0.02, 0.2, bucket);
+        const rim = new T.Mesh(new T.TorusGeometry(0.27, 0.018, 5, 16), mat("#9aa5ab"));
+        rim.rotation.x = PI / 2;
+        rim.position.y = 0.42;
+        bucket.add(rim);
+        const hd = new T.Mesh(new T.TorusGeometry(0.27, 0.011, 4, 12, PI), mat("#7c868c"));
+        hd.position.y = 0.42;
+        bucket.add(hd);
+        object(cylG, "#5fa5ad", 0, 0.34, 0, 0.245, 0.01, 0.245, bucket);
+        for (let k = 0; k < 8; k++) {
+          const g = new T.Group(),
+            bd = object(rockGeo, "#888888", 0, 0, 0, 0.153, 0.069, 0.051, g);
+          const tl = object(new T.ConeGeometry(1, 1, 3), "#888888", -0.14, 0, 0, 0.07, 0.1, 0.03, g);
+          tl.rotation.z = -PI / 2;
+          g.userData = { bd, tl };
+          g.position.set(Math.cos(k * 0.9) * (0.07 + (k % 2) * 0.06), 0.37, Math.sin(k * 0.9) * (0.07 + (k % 2) * 0.06));
+          g.rotation.set(0, k * 1.7, (k % 3 - 1) * 0.15);
+          g.visible = false;
+          bucket.add(g);
+          bucketSlots.push(g);
+        }
+      }
+      bucket.position.set(-4.3, 0.97, 5.7);
+      // Çöp şekilleri (trophy ile aynı elde tutulur)
+      const junkT = new T.Group(), junkMain = [];
+      scene.add(junkT);
+      junkT.visible = false;
+      {
+        const jg = () => { const g = new T.Group(); g.visible = false; junkT.add(g); return g; };
+        let g = jg(); // bot
+        junkMain.push(object(cube, "#6b4a30", 0, 0.1, 0, 0.18, 0.4, 0.16, g));
+        object(cube, "#6b4a30", -0.1, -0.06, 0, 0.38, 0.14, 0.17, g);
+        object(cube, "#2a2420", -0.1, -0.15, 0, 0.4, 0.04, 0.18, g);
+        g = jg(); // lastik
+        const tire = new T.Mesh(new T.TorusGeometry(0.3, 0.12, 8, 14), mat("#26282b"));
+        tire.castShadow = true; g.add(tire); junkMain.push(tire);
+        g = jg(); // teneke
+        junkMain.push(object(cylG, "#b9bfc4", 0, 0, 0, 0.1, 0.24, 0.1, g));
+        object(cylG, "#8d949a", 0, 0.12, 0, 0.105, 0.02, 0.105, g);
+        g = jg(); // şişe
+        junkMain.push(object(cylG, "#a8d8e6", 0, 0, 0, 0.09, 0.32, 0.09, g));
+        object(cylG, "#a8d8e6", 0, 0.2, 0, 0.035, 0.14, 0.035, g);
+        object(cylG, "#d44", 0, 0.28, 0, 0.04, 0.03, 0.04, g);
+        g = jg(); // sırılsıklam çer çöp
+        junkMain.push(object(rockGeo, "#4d5f3a", 0, 0, 0, 0.3, 0.2, 0.25, g));
+        object(rockGeo, "#3d4d2e", 0.12, 0.1, 0.05, 0.14, 0.1, 0.12, g);
+      }
+
+      // ---- Fiat Doblo: iskelenin sonunda, tepenin üstünde ----
+      const car = new T.Group(),
+        wheelG = new T.CylinderGeometry(1, 1, 1, 14);
+      scene.add(car);
+      object(cube, "#ece9e1", 0, 0.68, 0, 1.82, 0.62, 4.35, car);
+      object(cube, "#ece9e1", 0, 1.42, 0.5, 1.74, 0.92, 3.25, car);
+      object(cube, "#e4e1d8", 0, 1.0, -1.75, 1.78, 0.26, 1.0, car);
+      const ws = object(cube, "#27363f", 0, 1.5, -1.1, 1.62, 0.82, 0.07, car);
+      ws.rotation.x = 0.55;
+      object(cube, "#27363f", 0, 1.55, 2.08, 1.5, 0.6, 0.05, car);
+      for (const sd of [-1, 1]) {
+        object(cube, "#27363f", sd * 0.88, 1.55, -0.15, 0.05, 0.55, 1.0, car);
+        object(cube, "#27363f", sd * 0.88, 1.55, 1.15, 0.05, 0.55, 1.2, car);
+        object(cube, "#27363f", sd * 0.88, 1.55, 2.0, 0.05, 0.5, 0.45, car);
+        object(cube, "#1f2428", sd * 0.99, 1.2, -0.7, 0.14, 0.12, 0.18, car);
+        object(cube, "#fff3c0", sd * 0.66, 0.9, -2.2, 0.3, 0.13, 0.06, car);
+        object(cube, "#b32a22", sd * 0.8, 1.05, 2.19, 0.14, 0.4, 0.05, car);
+        const roofRail = object(cube, "#2a2e31", sd * 0.7, 1.92, 0.5, 0.05, 0.05, 3.0, car);
+        for (const wz of [-1.35, 1.3]) {
+          const w = object(wheelG, "#1d1d1d", sd * 0.9, 0.34, wz, 0.34, 0.24, 0.34, car);
+          w.rotation.z = PI / 2;
+          const h = object(wheelG, "#b9bdbf", sd * 1.0, 0.34, wz, 0.18, 0.03, 0.18, car);
+          h.rotation.z = PI / 2;
+        }
+      }
+      object(cube, "#1f2428", 0, 0.78, -2.19, 0.95, 0.2, 0.05, car);
+      object(cube, "#2a2e31", 0, 0.42, -2.2, 1.86, 0.2, 0.12, car);
+      object(cube, "#2a2e31", 0, 0.42, 2.2, 1.86, 0.2, 0.12, car);
+      object(cube, "#2f6fa8", 0, 0.9, 0, 1.84, 0.06, 4.3, car);
+      for (const dx of [-0.25, 0.1, 0.35]) {
+        const crod = object(new T.CylinderGeometry(0.02, 0.03, 3.4, 5), "#8b6a3c", dx, 2.02, 0.4, 1, 1, 1, car);
+        crod.rotation.x = PI / 2;
+      }
+      object(cube, "#3a5a3a", 0.45, 2.1, 1.7, 0.5, 0.22, 0.35, car);
+      {
+        // araç tepenin yamacına oturur: dört tekerlek noktasından eğim hesaplanır
+        const cx = -8.6, cz = 17.4, yaw = 0.55,
+          fx = -Math.sin(yaw), fz = -Math.cos(yaw),
+          yf = land(cx + fx * 1.4, cz + fz * 1.4), yb = land(cx - fx * 1.4, cz - fz * 1.4),
+          rx = Math.cos(yaw), rz = -Math.sin(yaw),
+          yr = land(cx + rx * 0.9, cz + rz * 0.9), yl = land(cx - rx * 0.9, cz - rz * 0.9);
+        car.rotation.order = "YXZ";
+        car.position.set(cx, (yf + yb + yr + yl) / 4 + 0.02, cz);
+        car.rotation.set(Math.atan2(yf - yb, 2.8), yaw, Math.atan2(yl - yr, 1.8));
+      }
+    </script>
+    <script>
+      // Noktalar kıyı boyunca yürünebilen ortak bir rotaya bağlanır.
+      const spots = [
+        {
+          name: "Çamlı Göl",
+          label: "İskele",
+          type: "G",
+          x: -3.4,
+          z: 5.65,
+          aim: [1, -0.9],
+          route: 0,
+        },
+        {
+          name: "Sazlık Kıyı",
+          label: "Göl kıyısı",
+          type: "G",
+          x: 4,
+          z: 21.8,
+          aim: [0, -1],
+          route: 3,
+        },
+        {
+          name: "Çağlayan",
+          label: "Dere ağzı",
+          type: "D",
+          x: 15.8,
+          z: -1.8,
+          t: 0.8,
+          route: 6,
+        },
+        {
+          name: "Taşlı Dönemeç",
+          label: "Üst dere",
+          type: "D",
+          x: 23.6,
+          z: -7,
+          t: 0.62,
+          route: 8,
+        },
+      ];
+      const route = [
+        [-3.4, 5.65],
+        [-6.1, 18.6],
+        [-4, 20.2],
+        [4, 21.8],
+        [16, 24],
+        [18, 8],
+        [15.8, -1.8],
+        [23.5, -2.8],
+        [23.6, -7],
+      ];
+      let state = "idle",
+        spot = 0,
+        way = 0,
+        target = 0,
+        destination = 0,
+        idleTimer = 0,
+        idleStops = 0,
+        routeMode = false,
+        time = 0,
+        elapsed = 0,
+        phase = "Gündüz",
+        hour = 10,
+        power = 0,
+        waiting = 0,
+        drift = 0,
+        fish = 0,
+        tension = 0.5,
+        progress = 0,
+        held = false,
+        jerk = 0,
+        jerkTime = 0,
+        catchInfo = null,
+        modal = "",
+        raf = 0,
+        last = 0,
+        angle = 0,
+        tilt = 0,
+        castPower = 0.5,
+        nextSound = 0,
+        bend = 0,
+        sit = 0,
+        pullX = 0,
+        pullV = 0,
+        camShake = 0,
+        camLift = 0,
+        castRel = false,
+        castDist = 8,
+        streamT = 0,
+        lastBump = -9,
+        trash = -1,
+        tossDone = true,
+        catchPending = false,
+        bucketYaw = -0.65,
+        bucketBounce = 0,
+        bucketCatch = [],
+        bucketTotal = 0;
+      const tmpA = vec(),
+        tmpB = vec();
+      const tipPos = vec(),
+        castStart = vec(),
+        landing = vec(),
+        surface = vec(),
+        follow = vec(-3.4, 1, 5.65),
+        eye = vec(),
+        look = vec(),
+        camGoal = vec(),
+        splashAt = vec();
+      let splashTime = -10;
+      const daySky = new T.Color("#a3d6e1"),
+        duskSky = new T.Color("#dfa995"),
+        nightSky = new T.Color("#344b69");
+      function dockHeight(x, z) {
+        const dz = z - 5;
+        if (dz >= -0.3 && dz < 14.2 && Math.abs(x + 3.5 + dz * 0.213) < 1.65)
+          return Math.max(0.97, land(x, z));
+        return Math.max(0.05, land(x, z));
+      }
+      function syncHud() {
+        const s = spots[spot];
+        $("place").textContent =
+          (s.type === "G" ? "Göl" : "Dere") + " · " + s.label;
+        $("end").hidden = state === "idle";
+        $("meter").hidden = !["power", "reel"].includes(state);
+        let h = s.name,
+          p = "",
+          a = "",
+          disabled = false;
+        switch (state) {
+          case "idle":
+            p = "Oltanı hazırla ve bir av noktası seç.";
+            a = "Avlanmaya Başla";
+            break;
+          case "walk":
+            h = spots[destination].name;
+            p = "Balıkçı seçtiğin av noktasına yürüyor.";
+            a = "Noktaya gidiliyor…";
+            disabled = true;
+            break;
+          case "power":
+            h = "Atışını hazırla";
+            p = "Güç çubuğu istediğin seviyedeyken at.";
+            a = "Oltayı At";
+            break;
+          case "cast":
+            h = "Olta havada";
+            p = "Şamandıra suya doğru süzülüyor.";
+            a = "Atılıyor…";
+            disabled = true;
+            break;
+          case "wait":
+            h = "Balık bekleniyor";
+            p =
+              s.type === "D"
+                ? "Şamandırayı akıntıda takip et."
+                : "Şamandıra battığında balığı iğnele.";
+            a = "Bekleniyor…";
+            disabled = true;
+            break;
+          case "bite":
+            h = "! Balık vurdu";
+            p = "Hemen iğnele!";
+            a = "İğnele";
+            break;
+          case "reel":
+            h = "Balığı kıyıya çek";
+            p = "Sarmak için basılı tut, gerginliği azaltmak için bırak.";
+            a = "Basılı Tut ve Sar";
+            break;
+          case "lost":
+            h = "Av sona erdi";
+            p = loss;
+            a = "Tekrar At";
+            break;
+          case "caught":
+            h = trash >= 0 ? "Çöp çıktı!" : "Balık yakalandı";
+            p = (trash >= 0 ? JUNK[trash][0] + " · değeri yok" : FISH[fish][0]) + " · " + kg(catchInfo.weight) + " kg";
+            a = "Tekrar At";
+            disabled = true;
+            break;
+        }
+        $("headline").textContent = h;
+        $("hint").textContent = p;
+        $("act").innerHTML = icon("rod") + a;
+        $("act").disabled = disabled;
+      }
+      let loss = "";
+      function finishToss() {
+        if (tossDone) return;
+        tossDone = true;
+        if (trash < 0) bucketAdd(fish, catchInfo.weight);
+        else tone(130, 0.12, 0, "sawtooth");
+        trophy.visible = false;
+      }
+      function bucketAdd(i, weight) {
+        bucketCatch.push({ c: FISH[i][6], s: Math.min(1.4, 0.6 + Math.log10(1 + weight) * 0.55) });
+        if (bucketCatch.length > 8) bucketCatch.shift();
+        bucketSlots.forEach((g, k) => {
+          const e = bucketCatch[k];
+          g.visible = !!e;
+          if (!e) return;
+          g.userData.bd.material = g.userData.tl.material = mat(e.c);
+          g.scale.setScalar(e.s);
+        });
+        bucketBounce = 1;
+        bucketTotal++;
+        $("bucketN").textContent = bucketTotal;
+        sound("splash");
+      }
+      function change(s) {
+        if (state === "caught" && s !== "caught") finishToss();
+        state = s;
+        if (s === "caught") tossDone = false;
+        elapsed = 0;
+        held = false;
+        float.visible = ["cast", "wait", "bite", "reel"].includes(s);
+        trophy.visible = s === "caught";
+        if (s !== "caught") catchPending = false;
+        syncHud();
+      }
+      function fail(msg) {
+        loss = msg;
+        change("lost");
+      }
+      function navigate(i, manual) {
+        destination = i;
+        target = spots[i].route;
+        routeMode = true;
+        idleTimer = 0;
+        if (manual) change("walk");
+      }
+      function walk(dt) {
+        if (!routeMode) return false;
+        const p = route[way],
+          dx = p[0] - man.position.x,
+          dz = p[1] - man.position.z,
+          len = Math.hypot(dx, dz),
+          step = (state === "walk" ? 6 : 1.32) * dt;
+        if (len <= step + 0.015) {
+          man.position.set(p[0], dockHeight(...p), p[1]);
+          if (way === target) {
+            routeMode = false;
+            spot = destination;
+            man.rotation.y = spots[spot].type === "D" ? 0.4 : -0.75;
+            if (state === "walk") change("power");
+            else syncHud();
+            return false;
+          }
+          way += Math.sign(target - way);
+        } else {
+          man.position.x += (dx / len) * step;
+          man.position.z += (dz / len) * step;
+          man.position.y = dockHeight(man.position.x, man.position.z);
+          man.rotation.y = Math.atan2(-dx, -dz);
+        }
+        return true;
+      }
+      function chooseFish() {
+        const luck = RODS[save.rod][2],
+          ok = FISH.map((f) => f[3].includes(spots[spot].type) && (!f[7] || f[7].includes(phase))),
+          cnt = [0, 0, 0, 0, 0];
+        FISH.forEach((f, i) => ok[i] && cnt[f[1]]++);
+        const weights = FISH.map((f, i) =>
+            ok[i] ? ([65, 26, 7, 1.6, 0.38][f[1]] * (1 + 0.23 * (luck - 1) * f[1])) / cnt[f[1]] : 0,
+          );
+        let pick = Math.random() * weights.reduce((x, y) => x + y, 0);
+        for (let i = 0; i < weights.length; i++) {
+          pick -= weights[i];
+          if (pick < 0) return i;
+        }
+        return 0;
+      }
+      function cast() {
+        castPower = power;
+        castRel = false;
+        const sp = spots[spot];
+        drift = 0;
+        if (sp.type === "D") {
+          streamT = Math.max(0.06, sp.t - 0.03 - 0.12 * power);
+          stream.getPoint(streamT, landing);
+          castDist = 3 + power * 10;
+        } else {
+          // Atış mesafesi güce ve olta sınıfına göre belirgin şekilde değişir (≈3 m … 20 m)
+          const dx = -Math.sin(man.rotation.y), dz = -Math.cos(man.rotation.y);
+          let d = 3 + power * (11 + save.rod * 0.9) + (Math.random() - 0.5) * 0.8;
+          while (d > 2 && land(man.position.x + dx * d, man.position.z + dz * d) > -0.08) d -= 0.5;
+          castDist = d;
+          landing.set(man.position.x + dx * d, 0.04, man.position.z + dz * d);
+        }
+        surface.copy(landing);
+        change("cast");
+      }
+      function award() {
+        if (trash >= 0) {
+          const j = JUNK[trash],
+            weight = Math.round((j[1] + Math.random() * (j[2] - j[1])) * 100) / 100;
+          catchInfo = { weight, coins: 0, new: false, junk: true };
+          save.junk = (save.junk || 0) + 1;
+          persist();
+          junkT.children.forEach((c, k) => (c.visible = k === j[4]));
+          junkMain[j[4]].material = mat(j[3]);
+          trophy.position.copy(float.position);
+          trophy.scale.setScalar(1);
+          change("caught");
+          catchPending = true;
+          sound("splash");
+          return;
+        }
+        const f = FISH[fish],
+          r = Math.random(),
+          weight = Math.round((f[4] + r * (f[5] - f[4])) * 100) / 100,
+          coins = Math.max(2, Math.round(f[2] * (0.8 + r * 0.7)));
+        let rec = save.fish[fish];
+        catchInfo = { weight, coins, new: !rec };
+        save.fish[fish] = {
+          count: (rec?.count || 0) + 1,
+          best: Math.max(rec?.best || 0, weight),
+        };
+        save.coins += coins;
+        persist();
+        $("balance").textContent = fmt(save.coins);
+        $("balance").parentElement.classList.remove("pop");
+        void $("balance").offsetWidth;
+        $("balance").parentElement.classList.add("pop");
+        catchBody.material = mat(f[6]);
+        trophy.position.copy(float.position);
+        trophy.scale.setScalar(0.5 + Math.min(0.5, Math.log10(1 + weight) * 0.35));
+        change("caught");
+        catchPending = true;
+        sound("win");
+      }
+      function action() {
+        if (modal) return;
+        audioStart();
+        switch (state) {
+          case "idle":
+            openModal("spots");
+            break;
+          case "power":
+            cast();
+            break;
+          case "bite":
+            fish = chooseFish();
+            trash = -1;
+            if (Math.random() < 0.065) {
+              trash = Math.floor(Math.random() * JUNK.length);
+              fish = 0;
+            }
+            tension = 0.5;
+            progress = 0;
+            jerkTime = 0;
+            change("reel");
+            break;
+          case "lost":
+          case "caught":
+            change("power");
+            break;
+        }
+      }
+      $("act").onclick = action;
+      $("act").onpointerdown = (e) => {
+        if (state === "reel") {
+          held = true;
+          $("act").setPointerCapture(e.pointerId);
+        }
+      };
+      window.addEventListener("pointerup", () => (held = false));
+      window.addEventListener("pointercancel", () => (held = false));
+      $("act").onkeydown = (e) => {
+        if (state === "reel" && [" ", "Enter"].includes(e.key)) {
+          e.preventDefault();
+          held = true;
+        }
+      };
+      $("act").onkeyup = () => (held = false);
+      function endHunt() {
+        routeMode = false;
+        idleTimer = 0;
+        change("idle");
+      }
+      $("end").onclick = endHunt;
+      let audioCtx, amb, noise;
+      function audioStart() {
+        if (!save.sound) return;
+        try {
+          if (!audioCtx) {
+            audioCtx = new AudioContext();
+            noise = audioCtx.createBuffer(
+              1,
+              audioCtx.sampleRate * 2,
+              audioCtx.sampleRate,
+            );
+            let data = noise.getChannelData(0),
+              v = 0;
+            for (let i = 0; i < data.length; i++) {
+              v = v * 0.88 + (Math.random() - 0.5) * 0.28;
+              data[i] = v;
+            }
+            let src = audioCtx.createBufferSource();
+            src.buffer = noise;
+            src.loop = true;
+            amb = audioCtx.createGain();
+            amb.gain.value = 0.03;
+            src.connect(amb).connect(audioCtx.destination);
+            src.start();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        } catch {}
+      }
+      function tone(f, d, delay = 0, type = "sine") {
+        if (!audioCtx || !save.sound) return;
+        let o = audioCtx.createOscillator(),
+          g = audioCtx.createGain(),
+          t = audioCtx.currentTime + delay;
+        o.type = type;
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.045, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + d);
+        o.connect(g).connect(audioCtx.destination);
+        o.start(t);
+        o.stop(t + d);
+      }
+      function sound(k) {
+        if (!audioCtx || !save.sound) return;
+        if (k === "splash") {
+          let src = audioCtx.createBufferSource(),
+            g = audioCtx.createGain();
+          src.buffer = noise;
+          g.gain.setValueAtTime(0.7, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioCtx.currentTime + 0.32,
+          );
+          src.connect(g).connect(audioCtx.destination);
+          src.start();
+          src.stop(audioCtx.currentTime + 0.32);
+        } else if (k === "win") {
+          tone(392, 0.18);
+          tone(523, 0.25, 0.12);
+          tone(990, 0.16, 0.42);
+          tone(1320, 0.22, 0.52);
+        } else if (k === "reel") tone(120, 0.035, 0, "triangle");
+        else tone(720, 0.14);
+      }
+      const navs = [
+        ["lake", "Av Alanı", ""],
+        ["shop", "Mağaza", "shop"],
+        ["bag", "Oltalarım", "rods"],
+        ["book", "Koleksiyon", "collection"],
+        ["settings", "Ayarlar", "settings"],
+      ];
+      $("nav").innerHTML = navs
+        .map(
+          ([k, n, id]) =>
+            '<button class="navbtn" data-page="' +
+            id +
+            '">' +
+            icon(k) +
+            n +
+            "</button>",
+        )
+        .join("");
+      function mark() {
+        document
+          .querySelectorAll(".navbtn")
+          .forEach((b) =>
+            b.classList.toggle(
+              "on",
+              b.dataset.page ===
+                (["spots", "catch"].includes(modal) ? "" : modal),
+            ),
+          );
+      }
+      function closeModal() {
+        modal = "";
+        $("world").inert = $("nav").inert = false;
+        $("shade").hidden = true;
+        mark();
+        $("act").focus({ preventScroll: true });
+        scheduleFrame();
+      }
+      const titles = {
+        spots: "Av noktası seç",
+        shop: "Olta mağazası",
+        rods: "Oltalarım",
+        collection: "Balık koleksiyonu",
+        settings: "Ayarlar",
+        catch: "Yakalanan balık",
+      };
+      function openModal(k) {
+        held = false;
+        modal = k;
+        $("modalTitle").textContent = titles[k];
+        let html = "";
+        if (k === "spots")
+          html =
+            '<div class="grid">' +
+            spots
+              .map(
+                (s, i) =>
+                  '<button class="spot" data-spot="' +
+                  i +
+                  '">' +
+                  icon(s.type === "G" ? "lake" : "pin") +
+                  " <b>" +
+                  s.name +
+                  "</b><small>" +
+                  (s.type === "G" ? "Göl" : "Dere") +
+                  " · " +
+                  s.label +
+                  "</small></button>",
+              )
+              .join("") +
+            "</div>";
+        if (k === "shop" || k === "rods")
+          html =
+            '<div class="grid">' +
+            RODS.map((r, i) => {
+              let own = save.owned.includes(i);
+              if (k === "rods" && !own) return "";
+              return (
+                '<article class="card"><span style="color:' +
+                r[5] +
+                '">' +
+                icon("rod", 32) +
+                "</span><h3>" +
+                r[0] +
+                '</h3><div class="meters">' +
+                ["Şans", "Dayanıklılık", "Makara hızı"]
+                  .map(
+                    (s, j) =>
+                      s +
+                      " · " +
+                      r[j + 2] +
+                      '<i><em style="width:' +
+                      r[j + 2] * 10 +
+                      '%"></em></i>',
+                  )
+                  .join("") +
+                '</div><button data-rod="' +
+                i +
+                '" ' +
+                (save.rod === i || (!own && save.coins < r[1])
+                  ? "disabled"
+                  : "") +
+                ">" +
+                (save.rod === i
+                  ? "Kuşanıldı"
+                  : own
+                    ? "Kuşan"
+                    : fmt(r[1]) + " coin · Satın al") +
+                "</button></article>"
+              );
+            }).join("") +
+            "</div>";
+        if (k === "collection")
+          html =
+            "<p>" +
+            Object.keys(save.fish).length +
+            ' / ' + FISH.length + ' tür keşfedildi · ' + (save.junk || 0) + ' çöp toplandı</p><div class="grid">' +
+            FISH.map((f, i) => {
+              let rec = save.fish[i];
+              return (
+                '<article class="card center">' +
+                fishArt(i, !rec) +
+                "<h3>" +
+                (rec ? f[0] : "???") +
+                "</h3>" +
+                (rec
+                  ? '<b style="color:' +
+                    COLORS[f[1]] +
+                    '">' +
+                    RARITY[f[1]] +
+                    "</b><p>" +
+                    { G: "Göl", D: "Dere", GD: "Göl ve dere" }[f[3]] +
+                    " · " +
+                    rec.count +
+                    " adet<br>En ağır " +
+                    kg(rec.best) +
+                    " kg</p>"
+                  : "") +
+                "</article>"
+              );
+            }).join("") +
+            "</div>";
+        if (k === "settings")
+          html =
+            '<div class="row">Oyun kaydı<button class="soft" id="reset">Kaydı sıfırla</button></div>';
+        if (k === "catch" && catchInfo.junk) {
+          const j = JUNK[trash];
+          html =
+            '<div class="center"><span class="tag">Çöp</span><div style="font-size:56px;line-height:1.3">' +
+            j[5] + "</div><h2>" + j[0] + "</h2><p>" + kg(catchInfo.weight) +
+            " kg · değeri yok</p><p>Göl biraz daha temiz oldu.</p>" +
+            '<button class="action" id="again">Tekrar At</button><button class="minor" id="finish">Avı Bitir</button></div>';
+        } else if (k === "catch") {
+          let f = FISH[fish];
+          html =
+            '<div class="center">' +
+            (catchInfo.new ? '<span class="tag">Yeni tür!</span>' : "") +
+            fishArt(fish) +
+            "<h2>" +
+            f[0] +
+            '</h2><p style="color:' +
+            COLORS[f[1]] +
+            '">' +
+            RARITY[f[1]] +
+            " · " +
+            kg(catchInfo.weight) +
+            " kg</p><p>" +
+            icon("coin") +
+            " +" +
+            catchInfo.coins +
+            ' coin</p><button class="action" id="again">Tekrar At</button><button class="minor" id="finish">Avı Bitir</button></div>';
+        }
+        $("body").innerHTML = html;
+        $("shade").hidden = false;
+        mark();
+        $("world").inert = $("nav").inert = true;
+        $("shade").querySelector(k === "catch" ? ".dialog" : ".close").focus({ preventScroll: true });
+      }
+      $("nav").onclick = (e) => {
+        let b = e.target.closest("button");
+        if (b) {
+          audioStart();
+          b.dataset.page ? openModal(b.dataset.page) : closeModal();
+        }
+      };
+      $("shade").onclick = (e) => {
+        let b = e.target.closest("button");
+        if ((modal !== "catch" && e.target === $("shade")) || b?.classList.contains("close")) {
+          const was = modal;
+          closeModal();
+          if (was === "catch" && state === "caught") change("power");
+          return;
+        }
+        if (!b) return;
+        if (b.dataset.spot !== undefined) {
+          closeModal();
+          navigate(+b.dataset.spot, true);
+        } else if (b.dataset.rod !== undefined) {
+          let i = +b.dataset.rod;
+          if (!save.owned.includes(i)) {
+            if (save.coins < RODS[i][1]) return;
+            save.coins -= RODS[i][1];
+            save.owned.push(i);
+            sound("coin");
+          }
+          save.rod = i;
+          equip();
+          persist();
+          $("balance").textContent = fmt(save.coins);
+          openModal(modal);
+        } else if (b.id === "again") {
+          closeModal();
+          change("power");
+        } else if (b.id === "finish") {
+          closeModal();
+          endHunt();
+        } else if (
+          b.id === "reset" &&
+          confirm("Coinler, oltalar ve koleksiyon sıfırlansın mı?")
+        ) {
+          save = fresh();
+          persist();
+          location.reload();
+        }
+      };
+      $("body").onchange = (e) => {
+        const k = e.target.id;
+        if (k === "sound") {
+          save.sound = e.target.checked;
+          if (save.sound) audioStart();
+          else audioCtx?.suspend();
+        } else if (k === "shadow") save.shadow = e.target.checked;
+        else if (k === "quality") save.quality = e.target.value;
+        persist();
+        if (k === "quality" || k === "shadow") resize();
+      };
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal) {
+          const was = modal;
+          closeModal();
+          if (was === "catch" && state === "caught") change("power");
+        }
+        if (e.key === "Tab" && modal) {
+          let nodes = $("shade").querySelectorAll(
+            "button:not(:disabled),select,input",
+          );
+          if (e.shiftKey && document.activeElement === nodes[0]) {
+            e.preventDefault();
+            nodes[nodes.length - 1].focus();
+          } else if (
+            !e.shiftKey &&
+            document.activeElement === nodes[nodes.length - 1]
+          ) {
+            e.preventDefault();
+            nodes[0].focus();
+          }
+        }
+      });
+      let drag = false,
+        px = 0,
+        py = 0;
+      $("view").onpointerdown = (e) => {
+        audioStart();
+        drag = true;
+        px = e.clientX;
+        py = e.clientY;
+        $("view").setPointerCapture(e.pointerId);
+      };
+      $("view").onpointermove = (e) => {
+        if (drag) {
+          angle = (angle - (e.clientX - px) * 0.004) % (2 * PI);
+          tilt = Math.max(-2, Math.min(3, tilt + (e.clientY - py) * 0.021));
+          px = e.clientX;
+          py = e.clientY;
+        }
+      };
+      $("view").onpointerup = $("view").onpointercancel = () => (drag = false);
+      function resize() {
+        const v = $("world"),
+          ratio = Math.min(
+            devicePixelRatio,
+            1.75,
+          );
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(v.clientWidth, v.clientHeight, false);
+        renderer.shadowMap.enabled = true;
+        cam.aspect = v.clientWidth / v.clientHeight;
+        cam.updateProjectionMatrix();
+        if (modal) renderer.render(scene, cam);
+      }
+      window.addEventListener("resize", resize);
+    </script>
+    <script>
+      // İskeledeki ahşap sandık, metal kova ve sarılı halat.
+      box(dock, "#886140", -0.94, 0.48, 3.45, 0.91, 0.72, 0.9);
+      for (let j = 0; j < 4; j++)
+        box(dock, "#b58a58", -0.94, 0.86, 3.12 + j * 0.22, 0.98, 0.07, 0.205);
+      for (let z of [3.08, 3.81])
+        box(dock, "#5e5e4e", -0.94, 0.51, z, 0.98, 0.8, 0.07);
+      object(
+        new T.CylinderGeometry(0.33, 0.24, 0.53, 8),
+        "#8d9b8c",
+        0.99,
+        0.41,
+        1.15,
+        1,
+        1,
+        1,
+        dock,
+      );
+      object(
+        new T.CylinderGeometry(0.28, 0.28, 0.012, 8),
+        "#4f716c",
+        0.99,
+        0.681,
+        1.15,
+        1,
+        1,
+        1,
+        dock,
+      );
+      for (let j = 0; j < 3; j++) {
+        const rope = object(
+          new T.TorusGeometry(0.34 - j * 0.07, 0.04, 4, 12),
+          "#c3a36b",
+          -0.85,
+          0.17 + j * 0.014,
+          1.72,
+          1,
+          1,
+          1,
+          dock,
+        );
+        rope.rotation.x = PI / 2;
+      }
+      const mapBG = document.createElement("canvas");
+      mapBG.width = 340;
+      mapBG.height = 196;
+      const mc = mapBG.getContext("2d"),
+        mini = $("mini").getContext("2d");
+      function mx(x) {
+        return (x + 38) * 4.45;
+      }
+      function mz(z) {
+        return (z + 32) * 3.35;
+      }
+      for (let y = 0; y < 196; y += 2)
+        for (let x = 0; x < 340; x += 2) {
+          let wx = x / 4.45 - 38,
+            wz = y / 3.35 - 32,
+            h = land(wx, wz);
+          mc.fillStyle =
+            h < 0
+              ? "#83b7af"
+              : h < 0.65
+                ? "#e1d5aa"
+                : h < 2
+                  ? "#bbca9e"
+                  : "#aabc90";
+          mc.fillRect(x, y, 2, 2);
+        }
+      mc.lineCap = "round";
+      mc.strokeStyle = "#89bcb5";
+      mc.lineWidth = 8;
+      mc.beginPath();
+      samples.forEach((s, i) =>
+        i ? mc.lineTo(mx(s.x), mz(s.z)) : mc.moveTo(mx(s.x), mz(s.z)),
+      );
+      mc.stroke();
+      mc.fillStyle = "#829d77";
+      for (let i = 0; i < 95; i++) {
+        let x = rnd() * 75 - 38,
+          z = rnd() * 59 - 32;
+        if (land(x, z) < 1) continue;
+        let X = mx(x),
+          Y = mz(z);
+        mc.beginPath();
+        mc.moveTo(X, Y - 4);
+        mc.lineTo(X - 4, Y + 3);
+        mc.lineTo(X + 4, Y + 3);
+        mc.fill();
+      }
+      mc.strokeStyle = "#967958";
+      mc.lineWidth = 5;
+      mc.beginPath();
+      mc.moveTo(mx(-6), mz(18));
+      mc.lineTo(mx(-3.4), mz(5.65));
+      mc.stroke();
+      mc.font = "italic 16px Georgia";
+      mc.fillStyle = "#4f7f77";
+      mc.fillText("Çamlı Göl", 95, 94);
+      function drawMap() {
+        mini.drawImage(mapBG, 0, 0);
+        let x = mx(man.position.x),
+          y = mz(man.position.z);
+        mini.beginPath();
+        mini.arc(x, y, 8, 0, PI * 2);
+        mini.fillStyle = "#fff8e6";
+        mini.fill();
+        mini.beginPath();
+        mini.arc(x, y, 5, 0, PI * 2);
+        mini.fillStyle = "#b85430";
+        mini.fill();
+      }
+      const ring = new T.Mesh(
+        new T.RingGeometry(0.83, 1, 24),
+        new T.MeshBasicMaterial({
+          color: 0xe1f4df,
+          transparent: true,
+          side: T.DoubleSide,
+        }),
+      );
+      ring.rotation.x = -PI / 2;
+      scene.add(ring);
+      function tickFishing(dt) {
+        elapsed += dt;
+        let walking = false;
+        if (state === "idle") idleTimer += dt;
+        if (routeMode) walking = walk(dt);
+        const stride = walking ? Math.sin(time * 8) * 0.44 : 0;
+        legs[0].rotation.x = stride;
+        legs[1].rotation.x = -stride;
+        arms[0].rotation.x = -stride * 0.7;
+        arms[1].rotation.x = 0.55 + stride * 0.18;
+        torso.rotation.z = Math.sin(time * 1.9) * 0.014;
+        const wantSit = !walking && !routeMode && spot === 0 && (state === "idle" || state === "wait") ? 1 : 0;
+        sit += (wantSit - sit) * Math.min(1, dt * 4);
+        const breath = Math.sin(time * 1.85);
+        torso.position.y = 1.03 + breath * 0.022;
+        torso.scale.z = 1 + breath * 0.022;
+        legs[0].rotation.x = legs[0].rotation.x * (1 - sit) + 1.1 * sit;
+        legs[1].rotation.x = legs[1].rotation.x * (1 - sit) + 1.0 * sit;
+        arms[0].rotation.z = 0;
+        const attentive = state === "bite" || state === "reel";
+        head.rotation.y = walking ? 0 : Math.sin(time * 0.62) * (float.visible ? 0.05 : 0.38);
+        head.rotation.x = breath * 0.024 - (attentive ? 0.12 : 0.025);
+        const blink = Math.min(1, Math.abs(((time + 1.2) % 3.83) - 0.1) / 0.1);
+        for (let i = 0; i < eyes.length; i++) {
+          eyes[i].scale.y = Math.max(0.06, blink);
+          brows[i].position.y = 0.143 + breath * 0.008 + (state === "bite" ? 0.04 : 0);
+          brows[i].rotation.z = (i ? 1 : -1) * (state === "reel" ? 0.25 : 0.065);
+        }
+        // ---- Poz, atış hazırlığı, çekme fiziği ----
+        {
+          const ease = (k) => k * k * (3 - 2 * k), RX = -0.87;
+          let rodX = RX, torsoX = 0, armX = 0.58 + stride * 0.18, lArm = null, lZ = 0, shake = 0, ratio = 0;
+          if (state === "cast") {
+            const W = 0.5, S = 0.17;
+            if (elapsed < W) {
+              const k = ease(elapsed / W);
+              rodX = RX + k * 1.9; torsoX = k * 0.3; armX = 0.58 - k * 1.1;
+            } else if (elapsed < W + S) {
+              const k = (elapsed - W) / S;
+              rodX = RX + 1.9 - k * 2.65; torsoX = 0.3 - k * 0.55; armX = -0.52 + k * 1.2;
+            } else {
+              const k = Math.min(1, (elapsed - W - S) / 0.6);
+              rodX = RX - 0.75 + k * 0.75; torsoX = -0.25 * (1 - k); armX = 0.68 - k * 0.1;
+            }
+          } else if (state === "bite") {
+            shake = 0.05; rodX = RX - 0.12 + Math.sin(time * 38) * 0.05; armX = 0.7;
+          } else if (state === "reel") {
+            const lim = 1 + 0.055 * (RODS[save.rod][3] - 1);
+            ratio = Math.min(1.3, tension / lim);
+            rodX = RX + 0.25 + ratio * 0.15 + Math.sin(time * 31) * 0.03 * ratio * ratio;
+            torsoX = 0.1 + ratio * 0.26 - pullX * 0.5;
+            armX = 0.75 + Math.sin(time * 13) * (0.05 + 0.1 * ratio);
+            legs[0].rotation.x = -0.3 + Math.sin(time * 9) * 0.04 * ratio;
+            legs[1].rotation.x = 0.35 - pullX * 0.3;
+            if (ratio > 0.8) torso.position.x = Math.sin(time * 47) * 0.014 * (ratio - 0.7) * 3;
+          } else if (state === "caught") {
+            armX = 0.5;
+            if (!tossDone || elapsed < 2) {
+              const u = Math.max(0, Math.min(1, (elapsed - 1) / 0.5)),
+                v = Math.max(0, Math.min(1, (elapsed - 1.5) / 0.4));
+              lArm = (1.3 - 0.9 * u) * (1 - v) + 0.0 * v + Math.sin(time * 6) * 0.08 * (1 - u);
+              lZ = (trash < 0 ? -1.0 : 0.9) * Math.sin(u * PI * 0.5) * (1 - v);
+              torsoX = trash < 0 ? 0 : -0.1 * (1 - u);
+              if (v >= 1) lArm = null;
+            }
+          }
+          if (state !== "reel") torso.position.x = 0;
+          const kr = Math.min(1, dt * (state === "cast" ? 30 : 9));
+          rod.rotation.x += (rodX - rod.rotation.x) * kr;
+          torso.rotation.x += (torsoX - torso.rotation.x) * kr;
+          arms[1].rotation.x += (armX - arms[1].rotation.x) * kr;
+          if (lArm !== null) { arms[0].rotation.x = lArm; arms[0].rotation.z = lZ; }
+          bend += ((state === "reel" ? ratio : state === "bite" ? 0.35 : state === "cast" ? 0 : 0.06) - bend) * Math.min(1, dt * 10);
+          bendRod(bend + (state === "reel" ? Math.sin(time * 27) * 0.05 * ratio : 0));
+          // karakter şamandıraya / atış noktasına doğru döner
+          const ft = state === "cast" ? landing : float.visible ? float.position : null;
+          if (ft && !routeMode) {
+            const want = Math.atan2(-(ft.x - man.position.x), -(ft.z - man.position.z));
+            let d = ((want - man.rotation.y + PI * 3) % (PI * 2)) - PI;
+            man.rotation.y += d * Math.min(1, dt * (state === "cast" ? 7 : 3));
+          }
+          // çekme fiziği: balık çeker, karakter öne kayar / geri çarpar
+          let xEq = 0, kick = 0;
+          if (state === "reel") {
+            xEq = Math.max(-0.3, Math.min(0.4, ratio * 0.5 - (held ? 0.4 : 0)));
+            kick = Math.max(0, jerk) * 35;
+          } else if (state === "bite") xEq = 0.15;
+          pullV += (60 * (xEq - pullX) - 7 * pullV + kick) * dt;
+          pullX += pullV * dt;
+          const back = spot === 0 ? -0.12 : -0.3;
+          if (pullX < back) {
+            pullX = back;
+            if (pullV < -0.5 && time - lastBump > 0.35) {
+              lastBump = time; camShake = 0.14; torso.rotation.x += 0.15; tone(90, 0.09, 0, "triangle");
+            }
+            pullV = -pullV * 0.4;
+          } else if (pullX > 0.4) {
+            pullX = 0.4; pullV = -pullV * 0.35; camShake = Math.max(camShake, 0.05);
+          }
+          if (!routeMode && state !== "walk") {
+            const an = spots[spot], sy = Math.sin(man.rotation.y), cy = Math.cos(man.rotation.y),
+              off = (spot === 0 ? 0.5 * (1 - sit) : 0) + pullX;
+            man.position.x = an.x - sy * off;
+            man.position.z = an.z - cy * off;
+          }
+          man.position.y = dockHeight(man.position.x, man.position.z) - sit * 0.5;
+        }
+        if (state === "power") {
+          power = 0.5 - 0.5 * Math.cos(elapsed * 3.4);
+          $("fill").style.width = power * 100 + "%";
+          $("fill").style.background = "hsl(" + Math.round(power * 120) + " 62% 42%)";
+          $("meter").style.background = "linear-gradient(90deg,#e8c4b8,#efe2b4 50%,#c9e3bd)";
+          const pc = Math.round(power * 100);
+          if ($("hint").dataset.pc != pc) {
+            $("hint").dataset.pc = pc;
+            const dm = spots[spot].type === "D" ? 3 + power * 10 : 3 + power * (11 + save.rod * 0.9);
+            $("hint").textContent = "Güç %" + pc + " · yaklaşık " + Math.round(dm) + " m. Yeşilde bırak, daha uzağa gider.";
+          }
+        }
+        if (state === "cast") {
+          const rel = 0.5 + 0.17 * 0.55;
+          if (elapsed < rel) {
+            tip.getWorldPosition(castStart);
+            float.position.copy(castStart);
+          } else {
+            if (!castRel) {
+              castRel = true;
+              tone(300, 0.1, 0, "triangle");
+            }
+            const flight = 0.55 + castDist * 0.045,
+              t = Math.min(1, (elapsed - rel) / flight);
+            float.position.lerpVectors(castStart, landing, t);
+            float.position.y += Math.sin(t * PI) * (1.2 + castDist * 0.2);
+            if (t === 1) {
+              splashAt.copy(landing);
+              splashTime = time;
+              sound("splash");
+              waiting =
+                (2 + Math.random() * 8) / (1 + 0.11 * (RODS[save.rod][2] - 1));
+              change("wait");
+            }
+          }
+        }
+        if (["wait", "bite", "reel"].includes(state)) {
+          if (spots[spot].type === "D") {
+            drift += dt * 0.014;
+            const t = streamT + drift;
+            if ((drift > 0.115 || t > 0.98) && state !== "reel") {
+              fail("Şamandıra av noktasını geçti. Yeniden atabilirsin.");
+              return;
+            }
+            stream.getPoint(Math.min(0.98, t), surface);
+          }
+          float.position.copy(surface);
+          float.position.y += 0.065 + Math.sin(time * 3) * 0.045;
+          if (state === "bite") float.position.y -= 0.22;
+        }
+        if (state === "caught" && catchPending && elapsed > 1.6) {
+          catchPending = false;
+          finishToss();
+          openModal("catch");
+        }
+        if (state === "wait" && elapsed > waiting) {
+          change("bite");
+          tone(645, 0.12);
+        } else if (state === "bite" && elapsed > 1.12)
+          fail("Balık yemi bıraktı. Bir sonraki vuruşta hemen iğnele.");
+        if (state === "reel") {
+          const r = RODS[save.rod],
+            rar = FISH[fish][1];
+          jerkTime -= dt;
+          if (jerkTime <= 0) {
+            jerk = (Math.random() - 0.36) * (0.1 + rar * 0.046);
+            jerkTime = 0.28 + Math.random() * 0.75;
+            if (jerk > 0.05) {
+              splashAt.copy(float.position);
+              splashTime = time;
+              camShake = Math.max(camShake, jerk * 0.6);
+            }
+          }
+          tension +=
+            dt *
+            ((held ? 0.26 : -0.16) +
+              jerk +
+              (spots[spot].type === "D" ? 0.035 : 0));
+          let limit = 1 + 0.055 * (r[3] - 1);
+          progress +=
+            (dt * (held ? 0.22 + 0.025 * r[4] : 0)) / (1 + rar * 0.17);
+          float.position.lerp(man.position, Math.min(0.92, progress));
+          float.position.y = surface.y + 0.06;
+          float.position.x += Math.sin(time * 9) * 0.12 * Math.min(1, tension / limit);
+          if (held && time > nextSound) {
+            sound("reel");
+            nextSound = time + 0.14;
+          }
+          $("meter").style.background = "";
+          $("fill").style.width = Math.min(100, (tension / limit) * 100) + "%";
+          $("fill").style.background =
+            tension / limit > 0.8 || tension < 0.2 ? "#bb623c" : "#65865a";
+          let p = Math.floor(progress * 100);
+          if ($("act").dataset.progress != p) {
+            $("act").dataset.progress = p;
+            $("act").textContent = "Basılı Tut ve Sar · %" + Math.min(100, p);
+          }
+          if (tension >= limit) fail("Gerginlik çok yükseldi ve misina koptu.");
+          else if (tension < 0.045) fail("Misina gevşedi ve balık kaçtı.");
+          else if (progress >= 1) award();
+        }
+      }
+      let clockMark = -1,
+        mapTime = 0;
+      function environment(dt) {
+        hour = (10 + time / 16) % 24;
+        let minute = Math.floor(hour * 60);
+        if (minute !== clockMark) {
+          clockMark = minute;
+          phase =
+            hour >= 19 && hour < 22
+              ? "Akşam"
+              : hour >= 22 || hour < 5
+                ? "Gece"
+                : "Gündüz";
+          $("time").textContent =
+            String(Math.floor(hour)).padStart(2, "0") +
+            "." +
+            String(minute % 60).padStart(2, "0");
+          $("period").textContent = phase;
+          $("sunIcon").innerHTML = icon(phase === "Gece" ? "moon" : "sun");
+        }
+        let dark = Math.max(0, Math.min(1, (hour - 18) / 4, (29 - hour) / 4));
+        if (hour < 7) dark = Math.min(1, (7 - hour) / 3);
+        skyColor
+          .copy(daySky)
+          .lerp(duskSky, Math.min(1, dark * 2))
+          .lerp(nightSky, Math.max(0, dark * 2 - 1));
+        scene.fog.color.copy(skyColor);
+        hemi.intensity = 1.72 - dark * 0.95;
+        sun.intensity = 1.75 - dark * 1.25;
+        lakeMat.uniforms.t.value = time;
+        lakeMat.uniforms.night.value = dark;
+        for (let i = 0; i < 6; i++) {
+          stream.getPoint((time * 0.035 + i / 6) % 1, eye);
+          dummy.position.copy(eye);
+          dummy.position.y += 0.055;
+          dummy.rotation.set(0, time * 0.3 + i, 0);
+          dummy.scale.set(0.17, 0.025, 0.073);
+          dummy.updateMatrix();
+          leaves.setMatrixAt(i, dummy.matrix);
+        }
+        leaves.instanceMatrix.needsUpdate = true;
+        let since = time - splashTime;
+        drops.count = since >= 0 && since <= 1 ? 18 : 10;
+        for (let i = 0; i < drops.count; i++) {
+          let hit = i >= 10,
+            t = hit ? since : (time * 0.95 + i * 0.237) % 1;
+          let x = hit ? splashAt.x : 9.8,
+            z = hit ? splashAt.z : -5.7,
+            y = hit ? splashAt.y : 0.06;
+          dummy.position.set(
+            x + Math.cos(i * 2.4) * t * (hit ? 1 : 0.64),
+            y + 4 * t * (1 - t) * (hit ? 0.72 : 0.51),
+            z + Math.sin(i * 2.4) * t * 0.8,
+          );
+          let s = 0.052;
+          dummy.scale.set(s, s * 1.5, s);
+          dummy.updateMatrix();
+          drops.setMatrixAt(i, dummy.matrix);
+        }
+        drops.instanceMatrix.needsUpdate = true;
+        let ripple = since < 1.25 && since >= 0;
+        ring.visible = ripple || state === "wait";
+        if (ring.visible) {
+          ring.position.copy(ripple ? splashAt : float.position);
+          ring.position.y = surface.y + 0.035;
+          let v = ripple ? since : (time % 1.8) / 1.8;
+          ring.scale.setScalar(0.12 + v * 0.85);
+          ring.material.opacity = 0.5 * (1 - Math.min(1, v));
+        }
+        tip.getWorldPosition(tipPos);
+        line.visible = state !== "caught";
+        let f = float.visible
+          ? float.position
+          : eye.copy(tipPos).addScaledVector(up, -1.35);
+        tipPos.toArray(linePts, 0);
+        linePts[3] = (tipPos.x + f.x) / 2;
+        const lim2 = 1 + 0.055 * (RODS[save.rod][3] - 1),
+          rt = state === "reel" ? Math.min(1.2, tension / lim2) : 0,
+          sag = state === "reel" ? 0.02 + 0.3 * Math.pow(Math.max(0, 1 - rt), 2) : state === "cast" ? 0.4 : 0.22;
+        linePts[4] = (tipPos.y + f.y) / 2 - (float.visible ? sag : 0) + Math.sin(time * 55) * 0.025 * rt * rt;
+        linePts[5] = (tipPos.z + f.z) / 2;
+        f.toArray(linePts, 6);
+        lineGeo.attributes.position.needsUpdate = true;
+        {
+          // kova karakterin solunda durur, yönü yavaşça takip eder
+          const dy = ((man.rotation.y - bucketYaw + PI * 3) % (PI * 2)) - PI;
+          bucketYaw += dy * Math.min(1, dt * 1.6);
+          const c = Math.cos(bucketYaw), sn = Math.sin(bucketYaw), k = Math.min(1, dt * 10);
+          bucket.position.x += (man.position.x - c * 0.95 - sn * 0.05 - bucket.position.x) * k;
+          bucket.position.z += (man.position.z + sn * 0.95 - c * 0.05 - bucket.position.z) * k;
+          bucket.position.y = dockHeight(bucket.position.x, bucket.position.z);
+          bucket.rotation.y = bucketYaw;
+          bucketBounce *= Math.exp(-dt * 6);
+          const w = Math.sin(time * 30) * bucketBounce;
+          bucket.scale.set(1 + w * 0.05, 1 - w * 0.06, 1 + w * 0.05);
+          bucketSlots.forEach((g, i) => g.visible && (g.position.y = 0.37 + Math.sin(time * 1.6 + i) * 0.012));
+        }
+        if (trophy.visible) {
+          const sy = Math.sin(man.rotation.y), cy = Math.cos(man.rotation.y);
+          tmpA.set(
+            man.position.x - sy * 0.75 - cy * 0.5,
+            man.position.y + 2.05 + Math.sin(time * 4) * 0.06,
+            man.position.z - cy * 0.75 + sy * 0.5,
+          );
+          if (state === "caught" && elapsed > 1) {
+            const u = Math.min(1, (elapsed - 1) / 0.5);
+            if (trash < 0) tmpB.set(bucket.position.x, bucket.position.y + 0.55, bucket.position.z);
+            else tmpB.set(man.position.x + cy * 1.8 + sy * 0.8, man.position.y + 0.3, man.position.z - sy * 1.8 + cy * 0.8);
+            trophy.position.lerpVectors(tmpA, tmpB, u);
+            trophy.position.y += Math.sin(u * PI) * 0.8;
+            trophy.rotation.set(0, man.rotation.y, u * 5);
+          } else {
+            trophy.position.lerp(tmpA, 1 - Math.exp(-dt * 7));
+            trophy.rotation.set(0, man.rotation.y, Math.sin(time * 9) * 0.25);
+          }
+          trophy.children.forEach((c) => (c.visible = trash < 0));
+          junkT.visible = trash >= 0;
+          junkT.position.copy(trophy.position);
+          junkT.rotation.copy(trophy.rotation);
+        } else junkT.visible = false;
+        if (amb && save.sound) {
+          let d = man.position.distanceTo(samples[88]);
+          amb.gain.value = 0.025 + 0.28 / (1 + d * 0.24);
+        }
+        follow.lerp(man.position, 1 - Math.exp(-dt * 2.8));
+        let a = 0.19 + angle,
+          dist = cam.aspect < 0.85 ? 18 : 15;
+        camGoal.set(
+          follow.x + Math.sin(a) * dist,
+          follow.y + 5.4 + tilt,
+          follow.z + Math.cos(a) * dist,
+        );
+        look.set(
+          follow.x + (cam.aspect < 0.85 ? 0.7 : 2.35),
+          follow.y + 2.65,
+          follow.z - 5.4,
+        );
+        // Kamera zemine girmez, tepe görüşü kapatırsa yumuşakça yükselir
+        let need = -1e9;
+        for (let k = 1; k <= 12; k++) {
+          const q = k / 12,
+            g = Math.max(land(look.x + (camGoal.x - look.x) * q, look.z + (camGoal.z - look.z) * q), 0.05) + (k === 12 ? 1.3 : 0.55);
+          need = Math.max(need, look.y + (g - look.y) / q);
+        }
+        for (const [ox, oz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]])
+          need = Math.max(need, Math.max(land(camGoal.x + ox, camGoal.z + oz), 0.05) + 1.3);
+        const lift = Math.max(0, need - camGoal.y);
+        camLift += (lift - camLift) * Math.min(1, dt * (lift > camLift ? 10 : 2.5));
+        camGoal.y += Math.max(camLift, lift);
+        cam.position.copy(camGoal);
+        if (camShake > 0.002) {
+          cam.position.x += (Math.random() - 0.5) * camShake;
+          cam.position.y += (Math.random() - 0.5) * camShake;
+          camShake *= Math.exp(-dt * 8);
+        }
+        cam.lookAt(look);
+        clearForeground(dt);
+        mapTime -= dt;
+        if (mapTime <= 0) {
+          if (lastMapX !== man.position.x || lastMapZ !== man.position.z) {
+            drawMap();
+            lastMapX = man.position.x;
+            lastMapZ = man.position.z;
+          }
+          mapTime = 0.2;
+        }
+      }
+      const up = vec(0, 1, 0);
+      let lastMapX, lastMapZ;
+      function scheduleFrame() {
+        if (!raf && !modal && !document.hidden) raf = requestAnimationFrame(frame);
+      }
+      function frame(now) {
+        raf = 0;
+        if (document.hidden || modal) {
+          last = 0;
+          return;
+        }
+        const dt = last ? Math.min(0.06, (now - last) / 1000) : 0;
+        last = now;
+        time += dt;
+        tickFishing(dt);
+        environment(dt);
+        renderer.render(scene, cam);
+        if (modal) last = 0;
+        scheduleFrame();
+      }
+      document.addEventListener("visibilitychange", () => {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        last = 0;
+        held = false;
+        if (document.hidden) audioCtx?.suspend();
+        else {
+          if (save.sound && audioCtx) audioCtx.resume().catch(() => {});
+          scheduleFrame();
+        }
+      });
+      equip();
+      resize();
+      $("balance").textContent = fmt(save.coins);
+      change("idle");
+      mark();
+      scheduleFrame();
+    </script>
+  </body>
+</html>
