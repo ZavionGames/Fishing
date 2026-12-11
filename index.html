@@ -153,6 +153,25 @@
         height: 21px;
         flex: none;
       }
+      .bucketStat svg {
+        color: #3f7f86;
+      }
+      .action:active:not(:disabled) {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #853b23;
+      }
+      .track {
+        box-shadow: inset 0 0 0 1px #0000001f;
+        transition: background 0.2s;
+      }
+      .track em {
+        transition: background 0.08s;
+        border-radius: 5px;
+      }
+      @keyframes popIn {
+        from { transform: scale(0.94) translateY(8px); opacity: 0; }
+      }
+      .dialog { animation: popIn 0.2s ease-out; }
       .coin svg {
         color: #b3781d;
         fill: #f8cf61;
@@ -595,6 +614,10 @@
               ><small>Seçili olta</small><b id="rodName">Bambu Olta</b></span
             >
           </div>
+          <div class="stat bucketStat">
+            <i data-icon="fish"></i
+            ><span><small>Kova</small><b id="bucketN">0</b></span>
+          </div>
           <div class="stat clock">
             <i id="sunIcon" data-icon="sun"></i
             ><span
@@ -662,6 +685,54 @@
         ["Ateş Pullu", 4, 200, "D", 1, 8, "#db6247", "Akşam"],
         ["Göl Kralı", 4, 300, "G", 8, 55, "#c89c41"],
       ];
+      {
+        // 90 yeni tür: [ad, nadirlik, değer, yaşam alanı, min kg, max kg, renk, zaman]
+        const raw = [
+          [0, "Gümüş Çaça,Dere Pullusu,Sarı Dikenli,Çamur Balığı,Taş Emen,Çıtlık,Küçük Kababurun,Sığ Su Kefali,Yeşil Gobi,Mavi Gobi,Sazan Yavrusu,Göl Kayası,Bıyıklı Çaça,Benekli Dere Balığı,Kum Balığı,Sazlık Kurdu,Nilüfer Balığı,Çakıl Kefali,Kızıl Gözlü,Mercan Çaça,Yosun Yiyen,Dikenli Çaça,Şeffaf Balık,Rüzgar Balığı,Gölge Çaça,Sis Balığı,Pırıl Balık,Çiğ Balığı,Kaya Dibi Balığı,Aynalı Çaça,Kırlangıç Balığı,Bambu Balığı,Çamlık Çaçası,Dere Kurbağa Balığı,Gümüş Dil"],
+          [1, "Kırmızı Benekli Alabalık,Sarı Karabalık,Beyaz Levrek,Taş Sazanı,Aynalı Sazan,Çizgili Levrek,Orman Gölü Balığı,Mavi Yelken,Bakır Pullu,Yeşil Turna,Çiçek Balığı,Bıyıklı Yayın Yavrusu,Siyah Sazan,Gümüş Sazan,Pas Balığı,Karakız,Diken Yelpaze,Çınar Balığı,Kavak Balığı,Gelincik Balığı,Sazlık Turnası,Kızıl Kefal,Çam Balığı,Zeytin Balığı,Nehir Çipurası,Yaprak Balığı,Çayır Balığı,Çakıl Sazanı"],
+          [2, "Kaplan Balığı,Zümrüt Alabalık,Gece Turnası,Kızıl Yayın,Ay Işığı Balığı,Elmas Pullu,Yıldırım Balığı,Fırtına Alabalığı,Öfkeli Turna,Bataklık Devi,Demir Pullu,Bulut Balığı,Çelik Alabalık,Safir Balık,Akik Balığı,Kehribar Balık,Sis Turnası"],
+          [3, "Mor Gökkuşağı,Altın Somon,Zümrüt Mersin,Obsidyen Yayın,Işık Koi,Ay Koi,Güneş Sazanı"],
+          [4, "Orman Ruhu,Zaman Balığı,Ejder Balığı"],
+        ];
+        let sd = 9137;
+        const r = () => (sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0) / 4294967296;
+        const hex = (h, sa, l) => {
+          sa /= 100; l /= 100;
+          const a = sa * Math.min(l, 1 - l),
+            f = (n) => {
+              const k = (n + h / 30) % 12;
+              return Math.round(255 * (l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1))).toString(16).padStart(2, "0");
+            };
+          return "#" + f(0) + f(8) + f(4);
+        };
+        const val = [[2, 3], [5, 8], [12, 20], [30, 60], [100, 300]],
+          wt = [[0.02, 1.5], [0.2, 4], [0.4, 8], [1, 16], [2, 30]],
+          times = ["Akşam", "Gece", "Akşam Gece", "Gündüz"];
+        for (const [rar, list] of raw)
+          for (const n of list.split(",")) {
+            const [lo, hi] = val[rar], [wl, wh] = wt[rar],
+              w1 = +(wl * (0.6 + r() * 0.8)).toFixed(2),
+              w2 = +Math.min(wh * 2, w1 * (2.5 + r() * 5)).toFixed(2);
+            FISH.push([
+              n, rar, Math.round(lo + r() * (hi - lo)), ["G", "D", "GD"][Math.floor(r() * 3)], w1, w2,
+              hex(r() * 360, 35 + r() * 40, 38 + r() * 22),
+              rar >= 2 && r() < 0.35 ? times[Math.floor(r() * 4)] : undefined,
+            ]);
+          }
+      }
+      // Çöpler: [ad, min kg, max kg, renk, şekil, emoji] — para vermez
+      const JUNK = [
+        ["Eski Bot", 0.4, 1.2, "#6b4a30", 0, "🥾"],
+        ["Araba Lastiği", 5, 12, "#26282b", 1, "🛞"],
+        ["Teneke Kutu", 0.03, 0.1, "#b9bfc4", 2, "🥫"],
+        ["Plastik Şişe", 0.02, 0.08, "#a8d8e6", 3, "🧴"],
+        ["Cam Şişe", 0.2, 0.5, "#6ea07a", 3, "🍾"],
+        ["Islak Mont", 0.6, 2, "#4d5f3a", 4, "🧥"],
+        ["Alışveriş Poşeti", 0.02, 0.1, "#d9d6cc", 4, "🛍️"],
+        ["Paslı Zincir", 1, 3, "#7a5a3a", 4, "⛓️"],
+        ["Eski Terlik", 0.1, 0.3, "#c26b3c", 0, "🩴"],
+        ["Kırık Şemsiye", 0.3, 0.8, "#3b3f5c", 4, "☂️"],
+      ];
       const RODS = [
         ["Bambu Olta", 0, 1, 1, 1, "#c69d55"],
         ["Ahşap Olta", 50, 2, 2, 1, "#835636"],
@@ -728,6 +799,7 @@
       try {
         Object.assign(save, JSON.parse(localStorage.getItem("olta-vadisi-1")));
       } catch {}
+      save.sound = true;
       function persist() {
         try {
           localStorage.setItem("olta-vadisi-1", JSON.stringify(save));
@@ -1167,69 +1239,56 @@
       const crownMesh = batch(new T.ConeGeometry(1, 1, 6, 1, true), cones);
       trunkMesh.computeBoundingSphere();
       crownMesh.computeBoundingSphere();
+      // Ağaç gizleme: yalnızca kamera → karakter (ve şamandıra) görüş hattını kesen
+      // ağaçlar küçülerek kaybolur. Uzaktaki / yandaki / karakterin ötesindeki ağaçlara dokunulmaz.
       const trunkMatrices = trunkMesh.instanceMatrix.array.slice(),
         crownMatrices = crownMesh.instanceMatrix.array.slice(),
         hiddenTrees = new Uint8Array(trunks.length),
-        cameraVolume = new T.Frustum(),
-        clipMatrix = new T.Matrix4(),
-        lastClipMatrix = new T.Matrix4(),
-        treeBounds = trunks.map(([x, y, z, , halfHeight]) =>
-          new T.Sphere(vec(x, y + halfHeight * 0.52, z), halfHeight * 1.18));
-      let previousDepth = -1;
-
-      // Test the actual trunk and crown vertices against the six camera planes.
-      function treePartInView(geometry, matrices, offset) {
-        const points = geometry.attributes.position;
-        for (const plane of cameraVolume.planes) {
-          const { x, y, z } = plane.normal;
-          const m = matrices, k = offset;
-          const nx = x * m[k] + z * m[k + 2];
-          const ny = y * m[k + 5];
-          const nz = x * m[k + 8] + z * m[k + 10];
-          const d = x * m[k + 12] + y * m[k + 13] + z * m[k + 14] + plane.constant;
-          let inside = false;
-          for (let v = 0; v < points.count; v++) {
-            if (nx * points.getX(v) + ny * points.getY(v) + nz * points.getZ(v) + d >= 0) {
-              inside = true;
-              break;
-            }
-          }
-          if (!inside) return false;
-        }
-        return true;
+        treeVis = new Float32Array(trunks.length).fill(1),
+        treeInfo = trunks.map(([x, ty, z, , sy]) => ({ x, z, h: sy * 2, b: ty - sy * 0.48 })),
+        headPt = vec();
+      function treeRadiusAt(t, y) {
+        const hr = (y - t.b) / t.h;
+        if (hr < -0.02 || hr > 1.03) return -1;
+        const trunk = t.h * 0.05;
+        return hr < 0.28 ? trunk : trunk + t.h * 0.29 * Math.max(0, 1 - (hr - 0.28) / 0.78);
       }
-
-      function clearForeground() {
-        cam.updateMatrixWorld();
-        clipMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-        const forwardDepth = (point) => -eye.copy(point).applyMatrix4(cam.matrixWorldInverse).z;
-        const depth = Math.max(forwardDepth(man.position),
-          float.visible ? forwardDepth(float.position) : 0);
-        if (Math.abs(depth - previousDepth) < 0.01 && lastClipMatrix.equals(clipMatrix)) return;
-        previousDepth = depth;
-        lastClipMatrix.copy(clipMatrix);
-        cameraVolume.setFromProjectionMatrix(clipMatrix);
-        const farPlane = cameraVolume.planes[4];
-        farPlane.constant = depth - farPlane.normal.dot(cam.position);
+      function blocks(t, a, b, m) {
+        const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1e-6,
+          u = ((t.x - a.x) * dx + (t.z - a.z) * dz) / l2;
+        if (u < 0 || u > 1) return false; // kameranın arkasında ya da hedefin ötesinde
+        const d = Math.hypot(a.x + dx * u - t.x, a.z + dz * u - t.z),
+          r = treeRadiusAt(t, a.y + (b.y - a.y) * u);
+        return r >= 0 && d < r + m;
+      }
+      function scaleInstance(out, src, k, t, e) {
+        for (let j = 0; j < 16; j++) out[k + j] = src[k + j];
+        if (e >= 1) return;
+        for (const j of [0, 1, 2, 4, 5, 6, 8, 9, 10]) out[k + j] = src[k + j] * e;
+        out[k + 12] = t.x + (src[k + 12] - t.x) * e;
+        out[k + 13] = t.b + (src[k + 13] - t.b) * e;
+        out[k + 14] = t.z + (src[k + 14] - t.z) * e;
+      }
+      function clearForeground(dt = 0.016) {
+        headPt.set(man.position.x, man.position.y + 1.7, man.position.z);
+        const fl = float.visible ? float.position : null, cp = cam.position;
         let changed = false;
-        for (let i = 0; i < trunks.length; i++) {
-          let intersects = false;
-          if (cameraVolume.intersectsSphere(treeBounds[i])) {
-            intersects = treePartInView(trunkMesh.geometry, trunkMatrices, i * 16);
-            for (let layer = 0; layer < 3 && !intersects; layer++)
-              intersects = treePartInView(crownMesh.geometry, crownMatrices, (i * 3 + layer) * 16);
+        for (let i = 0; i < treeInfo.length; i++) {
+          const t = treeInfo[i], m = hiddenTrees[i] ? 1.3 : 0.75;
+          let hit = blocks(t, cp, headPt, m) || (fl !== null && blocks(t, cp, fl, m * 0.8));
+          if (!hit) { // kamera bir ağacın tacının içine girmişse
+            const rc = treeRadiusAt(t, cp.y);
+            hit = rc >= 0 && Math.hypot(cp.x - t.x, cp.z - t.z) < rc + 0.8;
           }
-          const hide = Number(intersects);
-          if (hiddenTrees[i] === hide) continue;
-          hiddenTrees[i] = hide;
-          const trunk = i * 16, crown = i * 48;
-          if (hide) {
-            trunkMesh.instanceMatrix.array.fill(0, trunk, trunk + 16);
-            crownMesh.instanceMatrix.array.fill(0, crown, crown + 48);
-          } else {
-            trunkMesh.instanceMatrix.array.set(trunkMatrices.subarray(trunk, trunk + 16), trunk);
-            crownMesh.instanceMatrix.array.set(crownMatrices.subarray(crown, crown + 48), crown);
-          }
+          hiddenTrees[i] = hit ? 1 : 0;
+          const v = treeVis[i], target = hit ? 0 : 1;
+          if (v === target) continue;
+          const nv = target > v ? Math.min(1, v + dt * 3.5) : Math.max(0, v - dt * 7);
+          treeVis[i] = nv;
+          const e = nv < 0.03 ? 0 : nv * nv * (3 - 2 * nv);
+          scaleInstance(trunkMesh.instanceMatrix.array, trunkMatrices, i * 16, t, e);
+          for (let l = 0; l < 3; l++)
+            scaleInstance(crownMesh.instanceMatrix.array, crownMatrices, (i * 3 + l) * 16, t, e);
           changed = true;
         }
         if (changed) {
@@ -1399,45 +1458,105 @@
         0.34,
         head,
       );
+      // ---- Ek kıyafet detayları: kemer, askılı önlük, atkı, bot tabanı, çanta, saat ----
+      const cylG = new T.CylinderGeometry(1, 1, 1, 12);
+      for (const leg of legs) {
+        oval(leg, "#2b2622", 0, -1.0, -0.1, 0.205, 0.05, 0.335);
+        oval(leg, "#6b5236", 0, -0.66, 0, 0.215, 0.05, 0.225);
+        oval(leg, "#3d4a3a", 0, -0.12, 0, 0.215, 0.2, 0.235);
+      }
+      object(cylG, "#33261a", 0, 0.1, 0, 0.455, 0.07, 0.33, torso);
+      box(torso, "#cfae55", 0, 0.1, -0.335, 0.1, 0.075, 0.03);
+      for (const sd of [-1, 1]) {
+        box(torso, "#4a5a45", sd * 0.2, 0.82, -0.31, 0.07, 0.6, 0.03);
+        oval(arms[sd < 0 ? 0 : 1], "#a7552f", 0, -0.34, -0.04, 0.135, 0.05, 0.155);
+      }
+      for (const y of [0.3, 0.6, 0.9]) oval(torso, "#2b2b2b", 0, y, -0.335, 0.025, 0.025, 0.015);
+      oval(torso, "#a63d2e", 0, 1.06, -0.08, 0.27, 0.075, 0.25);
+      box(torso, "#6a5638", 0.5, 0.12, 0.12, 0.17, 0.24, 0.14);
+      box(torso, "#58472c", 0.5, 0.25, 0.12, 0.19, 0.04, 0.16);
+      oval(arms[0], "#2d2d2d", 0, -0.56, -0.12, 0.145, 0.035, 0.15);
+      oval(arms[0], "#d9d4c4", 0, -0.545, -0.12, 0.07, 0.02, 0.07);
+
+      // ---- Olta: 3 parçalı (eğilebilir) gövde, kabza, makara, kılavuz halkalar ----
       const rod = limb(arms[1], 0, -0.62, -0.15),
-        shaft = object(
-          new T.CylinderGeometry(0.45, 1, 1, 6),
-          "#be9c58",
-          0,
-          1.6,
-          0,
-          0.045,
-          3.2,
-          0.045,
-          rod,
-        ),
-        reel = object(
-          rockGeo,
-          "#515746",
-          0,
-          0.25,
-          0.075,
-          0.12,
-          0.15,
-          0.11,
-          rod,
-        ),
-        tip = limb(rod, 0, 3.2, 0);
+        tip = new T.Group(),
+        segs = [];
       rod.rotation.set(-0.87, 0, -0.2);
       arms[1].rotation.x = 0.58;
+      // kabza, makara, halka rengi, kalınlık, aksesuar seviyesi (0 sade, 1 sargılı, 2 metalik, 3 parlayan)
+      const RODX = [
+        ["#7a5a2e", "#6b6a5a", "#8a8a7a", 1.25, 0],
+        ["#4a3322", "#5b5b52", "#a08c5a", 1.1, 0],
+        ["#2f6a58", "#7d8f93", "#c8d0d2", 1.0, 1],
+        ["#276c80", "#2b3c44", "#d7e4e8", 0.95, 1],
+        ["#1c2128", "#3a424b", "#9aa5ae", 0.85, 1],
+        ["#3d2f5c", "#2a2438", "#b9a8e8", 0.9, 2],
+        ["#8b9aa3", "#c5d0d6", "#ffffff", 0.85, 2],
+        ["#8a6a1f", "#d5a944", "#ffe28a", 0.85, 2],
+        ["#4b8fa3", "#8bc8d8", "#e8fbff", 0.8, 3],
+        ["#7a2e1d", "#b44e34", "#ffb27a", 0.8, 3],
+      ];
+      function glowMat(c, k) {
+        return new T.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: k });
+      }
       function equip() {
-        const i = save.rod,
-          L = 3.2 + i * 0.11;
-        shaft.material = mat(RODS[i][5]);
-        shaft.scale.y = L;
-        shaft.position.y = L * 0.5;
-        tip.position.y = L;
-        reel.scale.set(
-          0.12 + i * 0.007,
-          0.15 - (i % 3) * 0.018,
-          0.1 + (i % 4) * 0.016,
-        );
+        const i = save.rod, L = 3.0 + i * 0.19, sl = L / 3, X = RODX[i], rb = 0.05 * X[3];
+        rod.clear();
+        segs.length = 0;
+        const radius = (f) => rb * (1 - 0.74 * f);
+        // kabza (mantar), alt kapak, makara yuvası
+        object(cylG, X[0], 0, 0.05, 0, 0.065, 0.78, 0.065, rod);
+        object(rockGeo, "#2b2b2b", 0, -0.34, 0, 0.07, 0.05, 0.07, rod);
+        object(cylG, X[2], 0, 0.5, 0, 0.075, 0.09, 0.075, rod);
+        // gövde parçaları
+        for (let k = 0; k < 3; k++) {
+          const g = new T.Group();
+          g.position.y = k ? sl : 0.45;
+          (k ? segs[k - 1] : rod).add(g);
+          segs.push(g);
+          const m = new T.Mesh(
+            new T.CylinderGeometry(radius((k + 1) / 3), radius(k / 3), sl, 8),
+            X[4] === 3 && k > 0 ? glowMat(RODS[i][5], 0.45) : mat(RODS[i][5]),
+          );
+          m.position.y = sl / 2;
+          m.castShadow = true;
+          g.add(m);
+          if (k) object(cylG, X[2], 0, 0, 0, radius(k / 3) * 1.45, 0.05, radius(k / 3) * 1.45, g);
+        }
+        // kılavuz halkalar (üst seviye olta = daha çok halka)
+        const n = 4 + (i >> 1);
+        for (let j = 0; j < n; j++) {
+          const f = 0.12 + 0.88 * Math.pow(j / (n - 1), 0.85),
+            idx = Math.min(2, Math.floor(f * 3 - 1e-6)),
+            y = f * L - idx * sl,
+            rr = 0.055 * (1 - 0.6 * f) + 0.012,
+            ring = new T.Mesh(new T.TorusGeometry(rr, 0.007, 4, 9), mat(X[2]));
+          ring.position.set(0, y, -(radius(f) + rr * 0.85));
+          segs[idx].add(ring);
+          if (X[4] >= 1) object(cylG, X[2], 0, y, 0, radius(f) * 1.2, 0.05, radius(f) * 1.2, segs[idx]);
+        }
+        // makara: gövde, misina bobini, sap ve kol
+        const rs = 0.075 + i * 0.006,
+          spool = object(cylG, X[4] >= 2 ? "#ffffff" : X[1], 0, 0.62, 0.15, rs, 0.1, rs, rod);
+        if (X[4] >= 2) spool.material = glowMat(X[1], X[4] === 3 ? 0.55 : 0.12);
+        spool.rotation.z = PI / 2;
+        const bob = object(cylG, "#d8d4bf", 0, 0.62, 0.15, rs * 0.72, 0.115, rs * 0.72, rod);
+        bob.rotation.z = PI / 2;
+        box(rod, X[1], 0, 0.62, 0.065, 0.03, 0.15, 0.07);
+        box(rod, X[1], 0.085, 0.62, 0.15, 0.018, 0.02, rs * 1.35);
+        object(rockGeo, X[2], 0.095, 0.62, 0.15 + rs * 1.35 * 0.5, 0.028, 0.028, 0.028, rod);
+        // uç halkası
+        tip.position.set(0, sl, 0);
+        segs[2].add(tip);
+        object(rockGeo, X[2], 0, 0, 0, 0.022, 0.022, 0.022, tip);
         $("rodName").textContent = RODS[i][0];
+      }
+      function bendRod(b) {
+        const st = 1 / (1 + save.rod * 0.12);
+        segs[0].rotation.x = -b * 0.1 * st;
+        segs[1].rotation.x = -b * 0.24 * st;
+        segs[2].rotation.x = -b * 0.4 * st;
       }
       const float = new T.Group();
       scene.add(float);
@@ -1499,6 +1618,125 @@
         trophy,
       );
       trophy.visible = false;
+
+      // ---- Tabure: iskelenin başlangıç noktası ----
+      const stool = new T.Group();
+      stool.position.set(-3.4, 0.97, 5.65);
+      scene.add(stool);
+      object(cube, "#a77c4c", 0, 0.5, 0, 0.56, 0.06, 0.4, stool);
+      object(cube, "#3f5d6e", 0, 0.54, 0, 0.5, 0.025, 0.34, stool);
+      for (const lx of [-1, 1])
+        for (const lz of [-1, 1]) {
+          const lg = object(cube, "#6f5236", lx * 0.2, 0.24, lz * 0.13, 0.05, 0.52, 0.05, stool);
+          lg.rotation.z = -lx * 0.1;
+          lg.rotation.x = lz * 0.08;
+        }
+      object(cube, "#6f5236", 0, 0.2, 0, 0.4, 0.035, 0.035, stool);
+
+      // ---- Kova: karakterin yanında, yakalanan balıklar içinde durur ----
+      const bucket = new T.Group(), bucketSlots = [];
+      scene.add(bucket);
+      {
+        const body = new T.Mesh(
+          new T.CylinderGeometry(0.27, 0.2, 0.42, 14, 1, true),
+          new T.MeshLambertMaterial({ color: "#c2503a", side: T.DoubleSide }),
+        );
+        body.position.y = 0.21;
+        body.castShadow = true;
+        bucket.add(body);
+        object(cylG, "#8a3624", 0, 0.01, 0, 0.2, 0.02, 0.2, bucket);
+        const rim = new T.Mesh(new T.TorusGeometry(0.27, 0.018, 5, 16), mat("#9aa5ab"));
+        rim.rotation.x = PI / 2;
+        rim.position.y = 0.42;
+        bucket.add(rim);
+        const hd = new T.Mesh(new T.TorusGeometry(0.27, 0.011, 4, 12, PI), mat("#7c868c"));
+        hd.position.y = 0.42;
+        bucket.add(hd);
+        object(cylG, "#5fa5ad", 0, 0.34, 0, 0.245, 0.01, 0.245, bucket);
+        for (let k = 0; k < 8; k++) {
+          const g = new T.Group(),
+            bd = object(rockGeo, "#888888", 0, 0, 0, 0.153, 0.069, 0.051, g);
+          const tl = object(new T.ConeGeometry(1, 1, 3), "#888888", -0.14, 0, 0, 0.07, 0.1, 0.03, g);
+          tl.rotation.z = -PI / 2;
+          g.userData = { bd, tl };
+          g.position.set(Math.cos(k * 0.9) * (0.07 + (k % 2) * 0.06), 0.37, Math.sin(k * 0.9) * (0.07 + (k % 2) * 0.06));
+          g.rotation.set(0, k * 1.7, (k % 3 - 1) * 0.15);
+          g.visible = false;
+          bucket.add(g);
+          bucketSlots.push(g);
+        }
+      }
+      bucket.position.set(-4.3, 0.97, 5.7);
+      // Çöp şekilleri (trophy ile aynı elde tutulur)
+      const junkT = new T.Group(), junkMain = [];
+      scene.add(junkT);
+      junkT.visible = false;
+      {
+        const jg = () => { const g = new T.Group(); g.visible = false; junkT.add(g); return g; };
+        let g = jg(); // bot
+        junkMain.push(object(cube, "#6b4a30", 0, 0.1, 0, 0.18, 0.4, 0.16, g));
+        object(cube, "#6b4a30", -0.1, -0.06, 0, 0.38, 0.14, 0.17, g);
+        object(cube, "#2a2420", -0.1, -0.15, 0, 0.4, 0.04, 0.18, g);
+        g = jg(); // lastik
+        const tire = new T.Mesh(new T.TorusGeometry(0.3, 0.12, 8, 14), mat("#26282b"));
+        tire.castShadow = true; g.add(tire); junkMain.push(tire);
+        g = jg(); // teneke
+        junkMain.push(object(cylG, "#b9bfc4", 0, 0, 0, 0.1, 0.24, 0.1, g));
+        object(cylG, "#8d949a", 0, 0.12, 0, 0.105, 0.02, 0.105, g);
+        g = jg(); // şişe
+        junkMain.push(object(cylG, "#a8d8e6", 0, 0, 0, 0.09, 0.32, 0.09, g));
+        object(cylG, "#a8d8e6", 0, 0.2, 0, 0.035, 0.14, 0.035, g);
+        object(cylG, "#d44", 0, 0.28, 0, 0.04, 0.03, 0.04, g);
+        g = jg(); // sırılsıklam çer çöp
+        junkMain.push(object(rockGeo, "#4d5f3a", 0, 0, 0, 0.3, 0.2, 0.25, g));
+        object(rockGeo, "#3d4d2e", 0.12, 0.1, 0.05, 0.14, 0.1, 0.12, g);
+      }
+
+      // ---- Fiat Doblo: iskelenin sonunda, tepenin üstünde ----
+      const car = new T.Group(),
+        wheelG = new T.CylinderGeometry(1, 1, 1, 14);
+      scene.add(car);
+      object(cube, "#ece9e1", 0, 0.68, 0, 1.82, 0.62, 4.35, car);
+      object(cube, "#ece9e1", 0, 1.42, 0.5, 1.74, 0.92, 3.25, car);
+      object(cube, "#e4e1d8", 0, 1.0, -1.75, 1.78, 0.26, 1.0, car);
+      const ws = object(cube, "#27363f", 0, 1.5, -1.1, 1.62, 0.82, 0.07, car);
+      ws.rotation.x = 0.55;
+      object(cube, "#27363f", 0, 1.55, 2.08, 1.5, 0.6, 0.05, car);
+      for (const sd of [-1, 1]) {
+        object(cube, "#27363f", sd * 0.88, 1.55, -0.15, 0.05, 0.55, 1.0, car);
+        object(cube, "#27363f", sd * 0.88, 1.55, 1.15, 0.05, 0.55, 1.2, car);
+        object(cube, "#27363f", sd * 0.88, 1.55, 2.0, 0.05, 0.5, 0.45, car);
+        object(cube, "#1f2428", sd * 0.99, 1.2, -0.7, 0.14, 0.12, 0.18, car);
+        object(cube, "#fff3c0", sd * 0.66, 0.9, -2.2, 0.3, 0.13, 0.06, car);
+        object(cube, "#b32a22", sd * 0.8, 1.05, 2.19, 0.14, 0.4, 0.05, car);
+        const roofRail = object(cube, "#2a2e31", sd * 0.7, 1.92, 0.5, 0.05, 0.05, 3.0, car);
+        for (const wz of [-1.35, 1.3]) {
+          const w = object(wheelG, "#1d1d1d", sd * 0.9, 0.34, wz, 0.34, 0.24, 0.34, car);
+          w.rotation.z = PI / 2;
+          const h = object(wheelG, "#b9bdbf", sd * 1.0, 0.34, wz, 0.18, 0.03, 0.18, car);
+          h.rotation.z = PI / 2;
+        }
+      }
+      object(cube, "#1f2428", 0, 0.78, -2.19, 0.95, 0.2, 0.05, car);
+      object(cube, "#2a2e31", 0, 0.42, -2.2, 1.86, 0.2, 0.12, car);
+      object(cube, "#2a2e31", 0, 0.42, 2.2, 1.86, 0.2, 0.12, car);
+      object(cube, "#2f6fa8", 0, 0.9, 0, 1.84, 0.06, 4.3, car);
+      for (const dx of [-0.25, 0.1, 0.35]) {
+        const crod = object(new T.CylinderGeometry(0.02, 0.03, 3.4, 5), "#8b6a3c", dx, 2.02, 0.4, 1, 1, 1, car);
+        crod.rotation.x = PI / 2;
+      }
+      object(cube, "#3a5a3a", 0.45, 2.1, 1.7, 0.5, 0.22, 0.35, car);
+      {
+        // araç tepenin yamacına oturur: dört tekerlek noktasından eğim hesaplanır
+        const cx = -8.6, cz = 17.4, yaw = 0.55,
+          fx = -Math.sin(yaw), fz = -Math.cos(yaw),
+          yf = land(cx + fx * 1.4, cz + fz * 1.4), yb = land(cx - fx * 1.4, cz - fz * 1.4),
+          rx = Math.cos(yaw), rz = -Math.sin(yaw),
+          yr = land(cx + rx * 0.9, cz + rz * 0.9), yl = land(cx - rx * 0.9, cz - rz * 0.9);
+        car.rotation.order = "YXZ";
+        car.position.set(cx, (yf + yb + yr + yl) / 4 + 0.02, cz);
+        car.rotation.set(Math.atan2(yf - yb, 2.8), yaw, Math.atan2(yl - yr, 1.8));
+      }
     </script>
     <script>
       // Noktalar kıyı boyunca yürünebilen ortak bir rotaya bağlanır.
@@ -1579,7 +1817,26 @@
         angle = 0,
         tilt = 0,
         castPower = 0.5,
-        nextSound = 0;
+        nextSound = 0,
+        bend = 0,
+        sit = 0,
+        pullX = 0,
+        pullV = 0,
+        camShake = 0,
+        camLift = 0,
+        castRel = false,
+        castDist = 8,
+        streamT = 0,
+        lastBump = -9,
+        trash = -1,
+        tossDone = true,
+        catchPending = false,
+        bucketYaw = -0.65,
+        bucketBounce = 0,
+        bucketCatch = [],
+        bucketTotal = 0;
+      const tmpA = vec(),
+        tmpB = vec();
       const tipPos = vec(),
         castStart = vec(),
         landing = vec(),
@@ -1656,9 +1913,10 @@
             a = "Tekrar At";
             break;
           case "caught":
-            h = "Balık yakalandı";
-            p = FISH[fish][0] + " · " + kg(catchInfo.weight) + " kg";
+            h = trash >= 0 ? "Çöp çıktı!" : "Balık yakalandı";
+            p = (trash >= 0 ? JUNK[trash][0] + " · değeri yok" : FISH[fish][0]) + " · " + kg(catchInfo.weight) + " kg";
             a = "Tekrar At";
+            disabled = true;
             break;
         }
         $("headline").textContent = h;
@@ -1667,12 +1925,37 @@
         $("act").disabled = disabled;
       }
       let loss = "";
+      function finishToss() {
+        if (tossDone) return;
+        tossDone = true;
+        if (trash < 0) bucketAdd(fish, catchInfo.weight);
+        else tone(130, 0.12, 0, "sawtooth");
+        trophy.visible = false;
+      }
+      function bucketAdd(i, weight) {
+        bucketCatch.push({ c: FISH[i][6], s: Math.min(1.4, 0.6 + Math.log10(1 + weight) * 0.55) });
+        if (bucketCatch.length > 8) bucketCatch.shift();
+        bucketSlots.forEach((g, k) => {
+          const e = bucketCatch[k];
+          g.visible = !!e;
+          if (!e) return;
+          g.userData.bd.material = g.userData.tl.material = mat(e.c);
+          g.scale.setScalar(e.s);
+        });
+        bucketBounce = 1;
+        bucketTotal++;
+        $("bucketN").textContent = bucketTotal;
+        sound("splash");
+      }
       function change(s) {
+        if (state === "caught" && s !== "caught") finishToss();
         state = s;
+        if (s === "caught") tossDone = false;
         elapsed = 0;
         held = false;
         float.visible = ["cast", "wait", "bite", "reel"].includes(s);
         trophy.visible = s === "caught";
+        if (s !== "caught") catchPending = false;
         syncHud();
       }
       function fail(msg) {
@@ -1714,12 +1997,13 @@
       }
       function chooseFish() {
         const luck = RODS[save.rod][2],
-          weights = FISH.map((f) =>
-            f[3].includes(spots[spot].type) && (!f[7] || f[7].includes(phase))
-              ? [65, 26, 7, 1.6, 0.38][f[1]] * (1 + 0.23 * (luck - 1) * f[1])
-              : 0,
+          ok = FISH.map((f) => f[3].includes(spots[spot].type) && (!f[7] || f[7].includes(phase))),
+          cnt = [0, 0, 0, 0, 0];
+        FISH.forEach((f, i) => ok[i] && cnt[f[1]]++);
+        const weights = FISH.map((f, i) =>
+            ok[i] ? ([65, 26, 7, 1.6, 0.38][f[1]] * (1 + 0.23 * (luck - 1) * f[1])) / cnt[f[1]] : 0,
           );
-        let pick = Math.random() * weights.reduce((a, b) => a + b, 0);
+        let pick = Math.random() * weights.reduce((x, y) => x + y, 0);
         for (let i = 0; i < weights.length; i++) {
           pick -= weights[i];
           if (pick < 0) return i;
@@ -1728,20 +2012,40 @@
       }
       function cast() {
         castPower = power;
-        tip.getWorldPosition(castStart);
-        let s = spots[spot];
+        castRel = false;
+        const sp = spots[spot];
         drift = 0;
-        if (s.type === "D") stream.getPoint(s.t - 0.055 * power, landing);
-        else
-          landing.set(
-            s.x + s.aim[0] * (3 + power * 5),
-            0.04,
-            s.z + s.aim[1] * (4 + power * 4),
-          );
+        if (sp.type === "D") {
+          streamT = Math.max(0.06, sp.t - 0.03 - 0.12 * power);
+          stream.getPoint(streamT, landing);
+          castDist = 3 + power * 10;
+        } else {
+          // Atış mesafesi güce ve olta sınıfına göre belirgin şekilde değişir (≈3 m … 20 m)
+          const dx = -Math.sin(man.rotation.y), dz = -Math.cos(man.rotation.y);
+          let d = 3 + power * (11 + save.rod * 0.9) + (Math.random() - 0.5) * 0.8;
+          while (d > 2 && land(man.position.x + dx * d, man.position.z + dz * d) > -0.08) d -= 0.5;
+          castDist = d;
+          landing.set(man.position.x + dx * d, 0.04, man.position.z + dz * d);
+        }
         surface.copy(landing);
         change("cast");
       }
       function award() {
+        if (trash >= 0) {
+          const j = JUNK[trash],
+            weight = Math.round((j[1] + Math.random() * (j[2] - j[1])) * 100) / 100;
+          catchInfo = { weight, coins: 0, new: false, junk: true };
+          save.junk = (save.junk || 0) + 1;
+          persist();
+          junkT.children.forEach((c, k) => (c.visible = k === j[4]));
+          junkMain[j[4]].material = mat(j[3]);
+          trophy.position.copy(float.position);
+          trophy.scale.setScalar(1);
+          change("caught");
+          catchPending = true;
+          sound("splash");
+          return;
+        }
         const f = FISH[fish],
           r = Math.random(),
           weight = Math.round((f[4] + r * (f[5] - f[4])) * 100) / 100,
@@ -1760,9 +2064,10 @@
         $("balance").parentElement.classList.add("pop");
         catchBody.material = mat(f[6]);
         trophy.position.copy(float.position);
+        trophy.scale.setScalar(0.5 + Math.min(0.5, Math.log10(1 + weight) * 0.35));
         change("caught");
+        catchPending = true;
         sound("win");
-        openModal("catch");
       }
       function action() {
         if (modal) return;
@@ -1776,6 +2081,11 @@
             break;
           case "bite":
             fish = chooseFish();
+            trash = -1;
+            if (Math.random() < 0.065) {
+              trash = Math.floor(Math.random() * JUNK.length);
+              fish = 0;
+            }
             tension = 0.5;
             progress = 0;
             jerkTime = 0;
@@ -1987,7 +2297,7 @@
           html =
             "<p>" +
             Object.keys(save.fish).length +
-            ' / 20 tür keşfedildi</p><div class="grid">' +
+            ' / ' + FISH.length + ' tür keşfedildi · ' + (save.junk || 0) + ' çöp toplandı</p><div class="grid">' +
             FISH.map((f, i) => {
               let rec = save.fish[i];
               return (
@@ -2015,23 +2325,15 @@
             "</div>";
         if (k === "settings")
           html =
-            '<label class="row">Grafik kalitesi<select id="quality">' +
-            ["Düşük", "Orta", "Yüksek"]
-              .map(
-                (v) =>
-                  "<option " +
-                  (v === save.quality ? "selected" : "") +
-                  ">" +
-                  v +
-                  "</option>",
-              )
-              .join("") +
-            '</select></label><label class="row">Gölgeler<input id="shadow" type="checkbox" ' +
-            (save.shadow ? "checked" : "") +
-            '></label><label class="row">Ses ve dere ambiyansı<input id="sound" type="checkbox" ' +
-            (save.sound ? "checked" : "") +
-            '></label><div class="row">Oyun kaydı<button class="soft" id="reset">Kaydı sıfırla</button></div>';
-        if (k === "catch") {
+            '<div class="row">Oyun kaydı<button class="soft" id="reset">Kaydı sıfırla</button></div>';
+        if (k === "catch" && catchInfo.junk) {
+          const j = JUNK[trash];
+          html =
+            '<div class="center"><span class="tag">Çöp</span><div style="font-size:56px;line-height:1.3">' +
+            j[5] + "</div><h2>" + j[0] + "</h2><p>" + kg(catchInfo.weight) +
+            " kg · değeri yok</p><p>Göl biraz daha temiz oldu.</p>" +
+            '<button class="action" id="again">Tekrar At</button><button class="minor" id="finish">Avı Bitir</button></div>';
+        } else if (k === "catch") {
           let f = FISH[fish];
           html =
             '<div class="center">' +
@@ -2066,8 +2368,12 @@
       };
       $("shade").onclick = (e) => {
         let b = e.target.closest("button");
-        if ((modal !== "catch" && e.target === $("shade")) || b?.classList.contains("close"))
-          return closeModal();
+        if ((modal !== "catch" && e.target === $("shade")) || b?.classList.contains("close")) {
+          const was = modal;
+          closeModal();
+          if (was === "catch" && state === "caught") change("power");
+          return;
+        }
         if (!b) return;
         if (b.dataset.spot !== undefined) {
           closeModal();
@@ -2112,7 +2418,11 @@
         if (k === "quality" || k === "shadow") resize();
       };
       window.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && modal && modal !== "catch") closeModal();
+        if (e.key === "Escape" && modal) {
+          const was = modal;
+          closeModal();
+          if (was === "catch" && state === "caught") change("power");
+        }
         if (e.key === "Tab" && modal) {
           let nodes = $("shade").querySelectorAll(
             "button:not(:disabled),select,input",
@@ -2152,11 +2462,11 @@
         const v = $("world"),
           ratio = Math.min(
             devicePixelRatio,
-            { Düşük: 1, Orta: 1.5, Yüksek: 2 }[save.quality],
+            1.75,
           );
         renderer.setPixelRatio(ratio);
         renderer.setSize(v.clientWidth, v.clientHeight, false);
-        renderer.shadowMap.enabled = save.shadow;
+        renderer.shadowMap.enabled = true;
         cam.aspect = v.clientWidth / v.clientHeight;
         cam.updateProjectionMatrix();
         if (modal) renderer.render(scene, cam);
@@ -2288,13 +2598,7 @@
       function tickFishing(dt) {
         elapsed += dt;
         let walking = false;
-        if (state === "idle") {
-          idleTimer += dt;
-          if (!routeMode && idleTimer > 14) {
-            idleStops++;
-            navigate([1, 2, 3, 0][(idleStops - 1) % 4], false);
-          }
-        }
+        if (state === "idle") idleTimer += dt;
         if (routeMode) walking = walk(dt);
         const stride = walking ? Math.sin(time * 8) * 0.44 : 0;
         legs[0].rotation.x = stride;
@@ -2302,17 +2606,16 @@
         arms[0].rotation.x = -stride * 0.7;
         arms[1].rotation.x = 0.55 + stride * 0.18;
         torso.rotation.z = Math.sin(time * 1.9) * 0.014;
-        let sitting =
-          state === "idle" && !walking && idleTimer > 8 && idleTimer < 12;
+        const wantSit = !walking && !routeMode && spot === 0 && (state === "idle" || state === "wait") ? 1 : 0;
+        sit += (wantSit - sit) * Math.min(1, dt * 4);
         const breath = Math.sin(time * 1.85);
-        torso.position.y = 1.03 - (sitting ? 0.37 : 0) + breath * 0.022;
+        torso.position.y = 1.03 + breath * 0.022;
         torso.scale.z = 1 + breath * 0.022;
-        if (sitting) legs.forEach((l) => (l.rotation.x = 0.72));
-        if (state === "idle" && !walking && idleTimer > 4 && idleTimer < 7)
-          arms[0].rotation.z = -1.9 * Math.sin(((idleTimer - 4) * PI) / 3);
-        else arms[0].rotation.z = 0;
+        legs[0].rotation.x = legs[0].rotation.x * (1 - sit) + 1.1 * sit;
+        legs[1].rotation.x = legs[1].rotation.x * (1 - sit) + 1.0 * sit;
+        arms[0].rotation.z = 0;
         const attentive = state === "bite" || state === "reel";
-        head.rotation.y = walking ? 0 : Math.sin(time * 0.62) * (attentive ? 0.09 : 0.38);
+        head.rotation.y = walking ? 0 : Math.sin(time * 0.62) * (float.visible ? 0.05 : 0.38);
         head.rotation.x = breath * 0.024 - (attentive ? 0.12 : 0.025);
         const blink = Math.min(1, Math.abs(((time + 1.2) % 3.83) - 0.1) / 0.1);
         for (let i = 0; i < eyes.length; i++) {
@@ -2320,28 +2623,125 @@
           brows[i].position.y = 0.143 + breath * 0.008 + (state === "bite" ? 0.04 : 0);
           brows[i].rotation.z = (i ? 1 : -1) * (state === "reel" ? 0.25 : 0.065);
         }
+        // ---- Poz, atış hazırlığı, çekme fiziği ----
+        {
+          const ease = (k) => k * k * (3 - 2 * k), RX = -0.87;
+          let rodX = RX, torsoX = 0, armX = 0.58 + stride * 0.18, lArm = null, lZ = 0, shake = 0, ratio = 0;
+          if (state === "cast") {
+            const W = 0.5, S = 0.17;
+            if (elapsed < W) {
+              const k = ease(elapsed / W);
+              rodX = RX + k * 1.9; torsoX = k * 0.3; armX = 0.58 - k * 1.1;
+            } else if (elapsed < W + S) {
+              const k = (elapsed - W) / S;
+              rodX = RX + 1.9 - k * 2.65; torsoX = 0.3 - k * 0.55; armX = -0.52 + k * 1.2;
+            } else {
+              const k = Math.min(1, (elapsed - W - S) / 0.6);
+              rodX = RX - 0.75 + k * 0.75; torsoX = -0.25 * (1 - k); armX = 0.68 - k * 0.1;
+            }
+          } else if (state === "bite") {
+            shake = 0.05; rodX = RX - 0.12 + Math.sin(time * 38) * 0.05; armX = 0.7;
+          } else if (state === "reel") {
+            const lim = 1 + 0.055 * (RODS[save.rod][3] - 1);
+            ratio = Math.min(1.3, tension / lim);
+            rodX = RX + 0.25 + ratio * 0.15 + Math.sin(time * 31) * 0.03 * ratio * ratio;
+            torsoX = 0.1 + ratio * 0.26 - pullX * 0.5;
+            armX = 0.75 + Math.sin(time * 13) * (0.05 + 0.1 * ratio);
+            legs[0].rotation.x = -0.3 + Math.sin(time * 9) * 0.04 * ratio;
+            legs[1].rotation.x = 0.35 - pullX * 0.3;
+            if (ratio > 0.8) torso.position.x = Math.sin(time * 47) * 0.014 * (ratio - 0.7) * 3;
+          } else if (state === "caught") {
+            armX = 0.5;
+            if (!tossDone || elapsed < 2) {
+              const u = Math.max(0, Math.min(1, (elapsed - 1) / 0.5)),
+                v = Math.max(0, Math.min(1, (elapsed - 1.5) / 0.4));
+              lArm = (1.3 - 0.9 * u) * (1 - v) + 0.0 * v + Math.sin(time * 6) * 0.08 * (1 - u);
+              lZ = (trash < 0 ? -1.0 : 0.9) * Math.sin(u * PI * 0.5) * (1 - v);
+              torsoX = trash < 0 ? 0 : -0.1 * (1 - u);
+              if (v >= 1) lArm = null;
+            }
+          }
+          if (state !== "reel") torso.position.x = 0;
+          const kr = Math.min(1, dt * (state === "cast" ? 30 : 9));
+          rod.rotation.x += (rodX - rod.rotation.x) * kr;
+          torso.rotation.x += (torsoX - torso.rotation.x) * kr;
+          arms[1].rotation.x += (armX - arms[1].rotation.x) * kr;
+          if (lArm !== null) { arms[0].rotation.x = lArm; arms[0].rotation.z = lZ; }
+          bend += ((state === "reel" ? ratio : state === "bite" ? 0.35 : state === "cast" ? 0 : 0.06) - bend) * Math.min(1, dt * 10);
+          bendRod(bend + (state === "reel" ? Math.sin(time * 27) * 0.05 * ratio : 0));
+          // karakter şamandıraya / atış noktasına doğru döner
+          const ft = state === "cast" ? landing : float.visible ? float.position : null;
+          if (ft && !routeMode) {
+            const want = Math.atan2(-(ft.x - man.position.x), -(ft.z - man.position.z));
+            let d = ((want - man.rotation.y + PI * 3) % (PI * 2)) - PI;
+            man.rotation.y += d * Math.min(1, dt * (state === "cast" ? 7 : 3));
+          }
+          // çekme fiziği: balık çeker, karakter öne kayar / geri çarpar
+          let xEq = 0, kick = 0;
+          if (state === "reel") {
+            xEq = Math.max(-0.3, Math.min(0.4, ratio * 0.5 - (held ? 0.4 : 0)));
+            kick = Math.max(0, jerk) * 35;
+          } else if (state === "bite") xEq = 0.15;
+          pullV += (60 * (xEq - pullX) - 7 * pullV + kick) * dt;
+          pullX += pullV * dt;
+          const back = spot === 0 ? -0.12 : -0.3;
+          if (pullX < back) {
+            pullX = back;
+            if (pullV < -0.5 && time - lastBump > 0.35) {
+              lastBump = time; camShake = 0.14; torso.rotation.x += 0.15; tone(90, 0.09, 0, "triangle");
+            }
+            pullV = -pullV * 0.4;
+          } else if (pullX > 0.4) {
+            pullX = 0.4; pullV = -pullV * 0.35; camShake = Math.max(camShake, 0.05);
+          }
+          if (!routeMode && state !== "walk") {
+            const an = spots[spot], sy = Math.sin(man.rotation.y), cy = Math.cos(man.rotation.y),
+              off = (spot === 0 ? 0.5 * (1 - sit) : 0) + pullX;
+            man.position.x = an.x - sy * off;
+            man.position.z = an.z - cy * off;
+          }
+          man.position.y = dockHeight(man.position.x, man.position.z) - sit * 0.5;
+        }
         if (state === "power") {
           power = 0.5 - 0.5 * Math.cos(elapsed * 3.4);
           $("fill").style.width = power * 100 + "%";
-          $("fill").style.background = "#c88a37";
+          $("fill").style.background = "hsl(" + Math.round(power * 120) + " 62% 42%)";
+          $("meter").style.background = "linear-gradient(90deg,#e8c4b8,#efe2b4 50%,#c9e3bd)";
+          const pc = Math.round(power * 100);
+          if ($("hint").dataset.pc != pc) {
+            $("hint").dataset.pc = pc;
+            const dm = spots[spot].type === "D" ? 3 + power * 10 : 3 + power * (11 + save.rod * 0.9);
+            $("hint").textContent = "Güç %" + pc + " · yaklaşık " + Math.round(dm) + " m. Yeşilde bırak, daha uzağa gider.";
+          }
         }
         if (state === "cast") {
-          const t = Math.min(1, elapsed / 0.9);
-          float.position.lerpVectors(castStart, landing, t);
-          float.position.y += Math.sin(t * PI) * (2.2 + 2 * castPower);
-          if (t === 1) {
-            splashAt.copy(landing);
-            splashTime = time;
-            sound("splash");
-            waiting =
-              (2 + Math.random() * 8) / (1 + 0.11 * (RODS[save.rod][2] - 1));
-            change("wait");
+          const rel = 0.5 + 0.17 * 0.55;
+          if (elapsed < rel) {
+            tip.getWorldPosition(castStart);
+            float.position.copy(castStart);
+          } else {
+            if (!castRel) {
+              castRel = true;
+              tone(300, 0.1, 0, "triangle");
+            }
+            const flight = 0.55 + castDist * 0.045,
+              t = Math.min(1, (elapsed - rel) / flight);
+            float.position.lerpVectors(castStart, landing, t);
+            float.position.y += Math.sin(t * PI) * (1.2 + castDist * 0.2);
+            if (t === 1) {
+              splashAt.copy(landing);
+              splashTime = time;
+              sound("splash");
+              waiting =
+                (2 + Math.random() * 8) / (1 + 0.11 * (RODS[save.rod][2] - 1));
+              change("wait");
+            }
           }
         }
         if (["wait", "bite", "reel"].includes(state)) {
           if (spots[spot].type === "D") {
             drift += dt * 0.014;
-            const t = spots[spot].t - 0.055 * castPower + drift;
+            const t = streamT + drift;
             if ((drift > 0.115 || t > 0.98) && state !== "reel") {
               fail("Şamandıra av noktasını geçti. Yeniden atabilirsin.");
               return;
@@ -2351,6 +2751,11 @@
           float.position.copy(surface);
           float.position.y += 0.065 + Math.sin(time * 3) * 0.045;
           if (state === "bite") float.position.y -= 0.22;
+        }
+        if (state === "caught" && catchPending && elapsed > 1.6) {
+          catchPending = false;
+          finishToss();
+          openModal("catch");
         }
         if (state === "wait" && elapsed > waiting) {
           change("bite");
@@ -2364,6 +2769,11 @@
           if (jerkTime <= 0) {
             jerk = (Math.random() - 0.36) * (0.1 + rar * 0.046);
             jerkTime = 0.28 + Math.random() * 0.75;
+            if (jerk > 0.05) {
+              splashAt.copy(float.position);
+              splashTime = time;
+              camShake = Math.max(camShake, jerk * 0.6);
+            }
           }
           tension +=
             dt *
@@ -2375,11 +2785,12 @@
             (dt * (held ? 0.22 + 0.025 * r[4] : 0)) / (1 + rar * 0.17);
           float.position.lerp(man.position, Math.min(0.92, progress));
           float.position.y = surface.y + 0.06;
-          arms[1].rotation.x = 0.65 + Math.sin(time * 13) * 0.09;
+          float.position.x += Math.sin(time * 9) * 0.12 * Math.min(1, tension / limit);
           if (held && time > nextSound) {
             sound("reel");
             nextSound = time + 0.14;
           }
+          $("meter").style.background = "";
           $("fill").style.width = Math.min(100, (tension / limit) * 100) + "%";
           $("fill").style.background =
             tension / limit > 0.8 || tension < 0.2 ? "#bb623c" : "#65865a";
@@ -2469,16 +2880,50 @@
           : eye.copy(tipPos).addScaledVector(up, -1.35);
         tipPos.toArray(linePts, 0);
         linePts[3] = (tipPos.x + f.x) / 2;
-        linePts[4] = (tipPos.y + f.y) / 2 - (float.visible ? 0.22 : 0);
+        const lim2 = 1 + 0.055 * (RODS[save.rod][3] - 1),
+          rt = state === "reel" ? Math.min(1.2, tension / lim2) : 0,
+          sag = state === "reel" ? 0.02 + 0.3 * Math.pow(Math.max(0, 1 - rt), 2) : state === "cast" ? 0.4 : 0.22;
+        linePts[4] = (tipPos.y + f.y) / 2 - (float.visible ? sag : 0) + Math.sin(time * 55) * 0.025 * rt * rt;
         linePts[5] = (tipPos.z + f.z) / 2;
         f.toArray(linePts, 6);
         lineGeo.attributes.position.needsUpdate = true;
-        if (trophy.visible) {
-          trophy.position.lerp(man.position, 0.05);
-          trophy.position.y =
-            man.position.y + 1.28 + Math.abs(Math.sin(time * 5)) * 0.2;
-          trophy.rotation.z = Math.sin(time * 10) * 0.3;
+        {
+          // kova karakterin solunda durur, yönü yavaşça takip eder
+          const dy = ((man.rotation.y - bucketYaw + PI * 3) % (PI * 2)) - PI;
+          bucketYaw += dy * Math.min(1, dt * 1.6);
+          const c = Math.cos(bucketYaw), sn = Math.sin(bucketYaw), k = Math.min(1, dt * 10);
+          bucket.position.x += (man.position.x - c * 0.95 - sn * 0.05 - bucket.position.x) * k;
+          bucket.position.z += (man.position.z + sn * 0.95 - c * 0.05 - bucket.position.z) * k;
+          bucket.position.y = dockHeight(bucket.position.x, bucket.position.z);
+          bucket.rotation.y = bucketYaw;
+          bucketBounce *= Math.exp(-dt * 6);
+          const w = Math.sin(time * 30) * bucketBounce;
+          bucket.scale.set(1 + w * 0.05, 1 - w * 0.06, 1 + w * 0.05);
+          bucketSlots.forEach((g, i) => g.visible && (g.position.y = 0.37 + Math.sin(time * 1.6 + i) * 0.012));
         }
+        if (trophy.visible) {
+          const sy = Math.sin(man.rotation.y), cy = Math.cos(man.rotation.y);
+          tmpA.set(
+            man.position.x - sy * 0.75 - cy * 0.5,
+            man.position.y + 2.05 + Math.sin(time * 4) * 0.06,
+            man.position.z - cy * 0.75 + sy * 0.5,
+          );
+          if (state === "caught" && elapsed > 1) {
+            const u = Math.min(1, (elapsed - 1) / 0.5);
+            if (trash < 0) tmpB.set(bucket.position.x, bucket.position.y + 0.55, bucket.position.z);
+            else tmpB.set(man.position.x + cy * 1.8 + sy * 0.8, man.position.y + 0.3, man.position.z - sy * 1.8 + cy * 0.8);
+            trophy.position.lerpVectors(tmpA, tmpB, u);
+            trophy.position.y += Math.sin(u * PI) * 0.8;
+            trophy.rotation.set(0, man.rotation.y, u * 5);
+          } else {
+            trophy.position.lerp(tmpA, 1 - Math.exp(-dt * 7));
+            trophy.rotation.set(0, man.rotation.y, Math.sin(time * 9) * 0.25);
+          }
+          trophy.children.forEach((c) => (c.visible = trash < 0));
+          junkT.visible = trash >= 0;
+          junkT.position.copy(trophy.position);
+          junkT.rotation.copy(trophy.rotation);
+        } else junkT.visible = false;
         if (amb && save.sound) {
           let d = man.position.distanceTo(samples[88]);
           amb.gain.value = 0.025 + 0.28 / (1 + d * 0.24);
@@ -2491,14 +2936,31 @@
           follow.y + 5.4 + tilt,
           follow.z + Math.cos(a) * dist,
         );
-        cam.position.copy(camGoal);
         look.set(
           follow.x + (cam.aspect < 0.85 ? 0.7 : 2.35),
           follow.y + 2.65,
           follow.z - 5.4,
         );
+        // Kamera zemine girmez, tepe görüşü kapatırsa yumuşakça yükselir
+        let need = -1e9;
+        for (let k = 1; k <= 12; k++) {
+          const q = k / 12,
+            g = Math.max(land(look.x + (camGoal.x - look.x) * q, look.z + (camGoal.z - look.z) * q), 0.05) + (k === 12 ? 1.3 : 0.55);
+          need = Math.max(need, look.y + (g - look.y) / q);
+        }
+        for (const [ox, oz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]])
+          need = Math.max(need, Math.max(land(camGoal.x + ox, camGoal.z + oz), 0.05) + 1.3);
+        const lift = Math.max(0, need - camGoal.y);
+        camLift += (lift - camLift) * Math.min(1, dt * (lift > camLift ? 10 : 2.5));
+        camGoal.y += Math.max(camLift, lift);
+        cam.position.copy(camGoal);
+        if (camShake > 0.002) {
+          cam.position.x += (Math.random() - 0.5) * camShake;
+          cam.position.y += (Math.random() - 0.5) * camShake;
+          camShake *= Math.exp(-dt * 8);
+        }
         cam.lookAt(look);
-        clearForeground();
+        clearForeground(dt);
         mapTime -= dt;
         if (mapTime <= 0) {
           if (lastMapX !== man.position.x || lastMapZ !== man.position.z) {
