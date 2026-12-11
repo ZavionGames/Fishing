@@ -313,6 +313,8 @@
         justify-content: space-between;
         margin-bottom: 18px;
       }
+      .dialog:has(#reelTipOk) { width: min(410px, 100%); }
+      .reelTip p { line-height: 1.5; margin: 0 0 14px; }
       .dialog h2 {
         font: bold 29px Georgia;
         margin: 0;
@@ -793,6 +795,7 @@
         owned: [0],
         rod: 0,
         fish: {},
+        missedSinceTip: 0,
         quality: "Orta",
         shadow: false,
         sound: true,
@@ -1067,6 +1070,39 @@
             });
           }
       triangles(terrainP, terrainC);
+      // Continue from the actual, jittered edge vertices so the valley has no open seams.
+      const valleyEdge = [
+        ...rows[0],
+        ...rows.slice(1).map(row => row[row.length - 1]),
+        ...rows[rows.length - 1].slice(0, -1).reverse(),
+        ...rows.slice(1, -1).reverse().map(row => row[0]),
+      ];
+      function buildHorizon(edge) {
+        const positions = [], colors = [];
+        let inner = edge;
+        for (const [radius, base, relief, tint] of [
+          [85, 8, 3, "#80916a"], [105, 15, 8, "#728e78"],
+          [118, 10, 4, "#819887"], [140, 28, 15, "#95a9a1"],
+        ]) {
+          const outer = edge.map(point => {
+            const a = Math.atan2(point.z, point.x);
+            const peaks = 0.52 * Math.cos(13 * a) + 0.33 * Math.sin(21 * a) + 0.15 * Math.cos(35 * a);
+            const r = radius + 3 * Math.sin(7 * a);
+            return vec(r * Math.cos(a), base + peaks * relief, r * Math.sin(a));
+          });
+          for (let i = 0; i < edge.length; i++) {
+            const j = (i + 1) % edge.length;
+            const shade = new T.Color(tint).multiplyScalar(0.97 + 0.04 * Math.sin(i * 0.7));
+            for (const v of [inner[i], outer[i], inner[j], inner[j], outer[i], outer[j]]) {
+              positions.push(v.x, v.y, v.z);
+              colors.push(shade.r, shade.g, shade.b);
+            }
+          }
+          inner = outer;
+        }
+        return triangles(positions, colors);
+      }
+      const horizon = buildHorizon(valleyEdge);
       const lakeMat = new T.ShaderMaterial({
         uniforms: { t: { value: 0 }, night: { value: 0 } },
         vertexShader:
@@ -1322,31 +1358,55 @@
           ]);
       }
       batch(rockGeo, clouds);
-      const birds = [];
-      for (let i = 0; i < 11; i++) {
-        let x = -22 + rnd() * 50,
-          y = 10 + rnd() * 7,
-          z = -43 + rnd() * 8;
-        birds.push(
-          x - 0.52,
-          y + 0.15,
-          z,
-          x,
-          y - 0.08,
-          z,
-          x,
-          y - 0.08,
-          z,
-          x + 0.48,
-          y + 0.23,
-          z,
-        );
+      const flockSize = 9;
+      const wingGeometry = new T.BufferGeometry();
+      const wingVertices = new T.BufferAttribute(new Float32Array(flockSize * 6 * 3), 3);
+      wingGeometry.setAttribute("position", wingVertices.setUsage(T.DynamicDrawUsage));
+      const flock = new T.Mesh(wingGeometry, new T.MeshBasicMaterial({
+        color: 0x374840, side: T.DoubleSide,
+      }));
+      flock.visible = false;
+      flock.frustumCulled = false;
+      scene.add(flock);
+      const flightCenter = vec(), flightAxis = vec();
+      let nextFlight = 8, flightStart = 0, flightWidth = 0, flightDirection = 1;
+      function updateFlock() {
+        const duration = 9;
+        if (!flock.visible) {
+          if (time < nextFlight) return;
+          cam.updateMatrixWorld();
+          const distance = 30;
+          const halfHeight = Math.tan(cam.fov * PI / 360) * distance;
+          flightCenter.set(0, halfHeight * 0.73, -distance).applyMatrix4(cam.matrixWorld);
+          flightAxis.setFromMatrixColumn(cam.matrixWorld, 0).normalize();
+          flightWidth = halfHeight * cam.aspect + 8;
+          flightDirection = Math.random() < 0.5 ? -1 : 1;
+          flock.rotation.y = Math.atan2(-flightAxis.z, flightAxis.x) +
+            (flightDirection < 0 ? PI : 0);
+          flightStart = time;
+          flock.visible = true;
+        }
+        const t = (time - flightStart) / duration;
+        if (t >= 1) {
+          flock.visible = false;
+          nextFlight = time + 26 + Math.random() * 26;
+          return;
+        }
+        flock.position.copy(flightCenter).addScaledVector(flightAxis, (2 * t - 1) * flightWidth * flightDirection);
+        for (let i = 0; i < flockSize; i++) {
+          const rank = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
+          const x = -rank * 1.15, z = rank * side * 0.95;
+          const y = 0.16 * Math.sin(time * 2 + i) + 0.13 * rank;
+          const flap = 0.48 * Math.sin(time * 7.4 + i * 1.7);
+          for (let wing = 0; wing < 2; wing++) {
+            const v = i * 6 + wing * 3, sign = wing ? 1 : -1;
+            wingVertices.setXYZ(v, x + 0.37, y, z);
+            wingVertices.setXYZ(v + 1, x - 0.35, y - 0.09, z);
+            wingVertices.setXYZ(v + 2, x - 0.27, y + flap, z + sign * 0.83);
+          }
+        }
+        wingVertices.needsUpdate = true;
       }
-      let bg = new T.BufferGeometry();
-      bg.setAttribute("position", new T.Float32BufferAttribute(birds, 3));
-      scene.add(
-        new T.LineSegments(bg, new T.LineBasicMaterial({ color: 0x506d65 })),
-      );
       const dock = new T.Group();
       dock.position.set(-3.5, 0.84, 5);
       dock.rotation.y = -0.21;
@@ -1833,12 +1893,16 @@
         trash = -1,
         tossDone = true,
         catchPending = false,
-        bucketYaw = -0.65,
+        carryingBucket = false,
+        stopAfterTravel = false,
         bucketBounce = 0,
         bucketCatch = [],
         bucketTotal = 0;
       const tmpA = vec(),
         tmpB = vec();
+      const bucketGrip = limb(arms[0], 0, -0.61, -0.13);
+      const gripPosition = vec(), groundGrip = vec(), reachOffset = vec();
+      const handleHeight = 0.69, reachTime = 0.55;
       const tipPos = vec(),
         castStart = vec(),
         landing = vec(),
@@ -1873,9 +1937,13 @@
             p = "Oltanı hazırla ve bir av noktası seç.";
             a = "Avlanmaya Başla";
             break;
+          case "pickup":
+          case "putdown":
           case "walk":
             h = spots[destination].name;
-            p = "Balıkçı seçtiğin av noktasına yürüyor.";
+            p = state === "pickup" ? "Balıkçı kovasını alıyor." :
+              state === "putdown" ? "Balıkçı kovasını yere bırakıyor." :
+              "Balıkçı seçtiğin av noktasına yürüyor.";
             a = "Noktaya gidiliyor…";
             disabled = true;
             break;
@@ -1963,13 +2031,24 @@
       function fail(msg) {
         loss = msg;
         change("lost");
+        save.missedSinceTip++;
+        const tipDue = save.missedSinceTip >= 5;
+        if (tipDue) save.missedSinceTip = 0;
+        persist();
+        if (tipDue) openModal("reelTip");
       }
-      function navigate(i, manual) {
+      function navigate(i) {
+        if (i === spot && !routeMode) {
+          change("power");
+          return;
+        }
         destination = i;
         target = spots[i].route;
         routeMode = true;
         idleTimer = 0;
-        if (manual) change("walk");
+        stopAfterTravel = false;
+        groundGrip.copy(bucket.position).y += handleHeight;
+        change("pickup");
       }
       function walk(dt) {
         if (!routeMode) return false;
@@ -1977,15 +2056,16 @@
           dx = p[0] - man.position.x,
           dz = p[1] - man.position.z,
           len = Math.hypot(dx, dz),
-          step = (state === "walk" ? 6 : 1.32) * dt;
+          step = 6 * dt;
         if (len <= step + 0.015) {
           man.position.set(p[0], dockHeight(...p), p[1]);
           if (way === target) {
-            routeMode = false;
             spot = destination;
             man.rotation.y = spots[spot].type === "D" ? 0.4 : -0.75;
-            if (state === "walk") change("power");
-            else syncHud();
+            groundGrip.set(-0.72, 0, -0.26);
+            man.localToWorld(groundGrip);
+            groundGrip.y = dockHeight(groundGrip.x, groundGrip.z) + handleHeight;
+            change("putdown");
             return false;
           }
           way += Math.sign(target - way);
@@ -2116,6 +2196,12 @@
       };
       $("act").onkeyup = () => (held = false);
       function endHunt() {
+        if (routeMode) {
+          stopAfterTravel = true;
+          destination = spot;
+          target = spots[spot].route;
+          return;
+        }
         routeMode = false;
         idleTimer = 0;
         change("idle");
@@ -2227,6 +2313,7 @@
         rods: "Oltalarım",
         collection: "Balık koleksiyonu",
         settings: "Ayarlar",
+        reelTip: "Daha yavaş sar",
         catch: "Yakalanan balık",
       };
       function openModal(k) {
@@ -2234,6 +2321,11 @@
         modal = k;
         $("modalTitle").textContent = titles[k];
         let html = "";
+        if (k === "reelTip")
+          html = '<div class="reelTip"><p id="lastLoss"></p>' +
+            '<p><strong>Gösterge yeşilken sar.</strong> Sürekli basılı tutarsan misina fazla gerilir. ' +
+            'Çubuk dolup kırmızıya dönünce parmağını kaldır. Yeşile dönünce kısa kısa basarak yeniden sar.</p>' +
+            '<button class="action" id="reelTipOk">Anladım</button></div>';
         if (k === "spots")
           html =
             '<div class="grid">' +
@@ -2356,10 +2448,11 @@
             ' coin</p><button class="action" id="again">Tekrar At</button><button class="minor" id="finish">Avı Bitir</button></div>';
         }
         $("body").innerHTML = html;
+        if (k === "reelTip") $("lastLoss").textContent = loss;
         $("shade").hidden = false;
         mark();
         $("world").inert = $("nav").inert = true;
-        $("shade").querySelector(k === "catch" ? ".dialog" : ".close").focus({ preventScroll: true });
+        $("shade").querySelector(k === "catch" || k === "reelTip" ? ".dialog" : ".close").focus({ preventScroll: true });
       }
       $("nav").onclick = (e) => {
         let b = e.target.closest("button");
@@ -2370,7 +2463,8 @@
       };
       $("shade").onclick = (e) => {
         let b = e.target.closest("button");
-        if ((modal !== "catch" && e.target === $("shade")) || b?.classList.contains("close")) {
+        if ((modal !== "catch" && modal !== "reelTip" && e.target === $("shade")) ||
+            b?.classList.contains("close") || b?.id === "reelTipOk") {
           const was = modal;
           closeModal();
           if (was === "catch" && state === "caught") change("power");
@@ -2379,7 +2473,7 @@
         if (!b) return;
         if (b.dataset.spot !== undefined) {
           closeModal();
-          navigate(+b.dataset.spot, true);
+          navigate(+b.dataset.spot);
         } else if (b.dataset.rod !== undefined) {
           let i = +b.dataset.rod;
           if (!save.owned.includes(i)) {
@@ -2601,7 +2695,7 @@
         elapsed += dt;
         let walking = false;
         if (state === "idle") idleTimer += dt;
-        if (routeMode) walking = walk(dt);
+        if (state === "walk") walking = walk(dt);
         const stride = walking ? Math.sin(time * 8) * 0.44 : 0;
         legs[0].rotation.x = stride;
         legs[1].rotation.x = -stride;
@@ -2704,6 +2798,7 @@
           }
           man.position.y = dockHeight(man.position.x, man.position.z) - sit * 0.5;
         }
+        animateBucket(stride);
         if (state === "power") {
           power = 0.5 - 0.5 * Math.cos(elapsed * 3.4);
           $("fill").style.width = power * 100 + "%";
@@ -2806,6 +2901,44 @@
           else if (progress >= 1) award();
         }
       }
+      function animateBucket(stride) {
+        torso.position.z = 0;
+        if (!routeMode) return;
+        arms[0].rotation.x = 0.08 + stride * 0.23;
+        arms[0].rotation.z = -0.22;
+        if (state === "pickup" || state === "putdown") {
+          // Hold the deepest pose for one frame even if a time step crosses contact.
+          const contact = elapsed >= reachTime &&
+            (state === "pickup" ? !carryingBucket : carryingBucket);
+          const u = contact ? 1 : Math.max(0, 1 - Math.abs(elapsed / reachTime - 1));
+          const reach = u * u * (3 - 2 * u);
+          torso.rotation.x = -0.82 * reach;
+          torso.rotation.z = -0.24 * reach;
+          legs[0].rotation.x += 0.38 * reach;
+          legs[1].rotation.x += 0.32 * reach;
+          head.rotation.x -= 0.18 * reach;
+          // Match the hand to the actual handle height, including sloping banks.
+          man.worldToLocal(bucketGrip.getWorldPosition(gripPosition));
+          man.worldToLocal(reachOffset.copy(groundGrip));
+          torso.position.addScaledVector(reachOffset.sub(gripPosition), reach);
+          if (contact) {
+            carryingBucket = state === "pickup";
+            bucket.position.copy(groundGrip).y -= handleHeight;
+          }
+        }
+        if (carryingBucket) {
+          bucketGrip.getWorldPosition(bucket.position);
+          bucket.position.y -= handleHeight;
+          bucket.rotation.y = man.rotation.y;
+        }
+        if (elapsed >= 2 * reachTime) {
+          if (state === "pickup") change("walk");
+          else if (state === "putdown") {
+            routeMode = false;
+            change(stopAfterTravel ? "idle" : "power");
+          }
+        }
+      }
       let clockMark = -1,
         mapTime = 0;
       function environment(dt) {
@@ -2890,14 +3023,6 @@
         f.toArray(linePts, 6);
         lineGeo.attributes.position.needsUpdate = true;
         {
-          // kova karakterin solunda durur, yönü yavaşça takip eder
-          const dy = ((man.rotation.y - bucketYaw + PI * 3) % (PI * 2)) - PI;
-          bucketYaw += dy * Math.min(1, dt * 1.6);
-          const c = Math.cos(bucketYaw), sn = Math.sin(bucketYaw), k = Math.min(1, dt * 10);
-          bucket.position.x += (man.position.x - c * 0.95 - sn * 0.05 - bucket.position.x) * k;
-          bucket.position.z += (man.position.z + sn * 0.95 - c * 0.05 - bucket.position.z) * k;
-          bucket.position.y = dockHeight(bucket.position.x, bucket.position.z);
-          bucket.rotation.y = bucketYaw;
           bucketBounce *= Math.exp(-dt * 6);
           const w = Math.sin(time * 30) * bucketBounce;
           bucket.scale.set(1 + w * 0.05, 1 - w * 0.06, 1 + w * 0.05);
@@ -2962,6 +3087,7 @@
           camShake *= Math.exp(-dt * 8);
         }
         cam.lookAt(look);
+        updateFlock();
         clearForeground(dt);
         mapTime -= dt;
         if (mapTime <= 0) {
